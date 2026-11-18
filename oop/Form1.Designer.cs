@@ -1,4 +1,4 @@
-﻿namespace oop
+﻿namespace WinFormsApp1
 {
     partial class Form1
     {
@@ -29,76 +29,70 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+            HatidAni = new Button();
             button2 = new Button();
             button3 = new Button();
-            button4 = new Button();
             SuspendLayout();
+            // 
+            // HatidAni
+            // 
+            HatidAni.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+            HatidAni.BackgroundImage = (Image)resources.GetObject("HatidAni.BackgroundImage");
+            HatidAni.BackgroundImageLayout = ImageLayout.Stretch;
+            HatidAni.Location = new Point(393, 565);
+            HatidAni.Name = "HatidAni";
+            HatidAni.Size = new Size(360, 235);
+            HatidAni.TabIndex = 0;
+            HatidAni.UseVisualStyleBackColor = true;
+            HatidAni.Click += button1_Click;
             // 
             // button2
             // 
-            button2.BackColor = Color.Transparent;
+            button2.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             button2.BackgroundImage = (Image)resources.GetObject("button2.BackgroundImage");
             button2.BackgroundImageLayout = ImageLayout.Stretch;
-            button2.FlatAppearance.BorderSize = 0;
-            button2.FlatStyle = FlatStyle.Flat;
-            button2.ForeColor = SystemColors.ButtonFace;
-            button2.Location = new Point(1178, 554);
+            button2.Location = new Point(778, 565);
             button2.Name = "button2";
-            button2.Size = new Size(331, 198);
+            button2.Size = new Size(360, 235);
             button2.TabIndex = 1;
-            button2.UseVisualStyleBackColor = false;
+            button2.UseVisualStyleBackColor = true;
             button2.Click += button2_Click;
             // 
             // button3
             // 
-            button3.BackColor = Color.Transparent;
+            button3.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             button3.BackgroundImage = (Image)resources.GetObject("button3.BackgroundImage");
             button3.BackgroundImageLayout = ImageLayout.Stretch;
-            button3.FlatAppearance.BorderSize = 0;
-            button3.FlatStyle = FlatStyle.Flat;
-            button3.Location = new Point(798, 566);
+            button3.Location = new Point(1159, 565);
             button3.Name = "button3";
-            button3.Size = new Size(316, 186);
+            button3.Size = new Size(360, 235);
             button3.TabIndex = 2;
-            button3.UseVisualStyleBackColor = false;
+            button3.UseVisualStyleBackColor = true;
             button3.Click += button3_Click;
-            // 
-            // button4
-            // 
-            button4.BackColor = Color.Transparent;
-            button4.BackgroundImage = (Image)resources.GetObject("button4.BackgroundImage");
-            button4.BackgroundImageLayout = ImageLayout.Stretch;
-            button4.FlatAppearance.BorderSize = 0;
-            button4.FlatStyle = FlatStyle.Flat;
-            button4.ForeColor = Color.Transparent;
-            button4.Location = new Point(420, 554);
-            button4.Name = "button4";
-            button4.Size = new Size(302, 198);
-            button4.TabIndex = 3;
-            button4.UseVisualStyleBackColor = false;
-            button4.Click += button4_Click;
             // 
             // Form1
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
-            AutoScaleMode = AutoScaleMode.Font;
+            AutoScaleMode = AutoScaleMode.None;
+            AutoValidate = AutoValidate.EnablePreventFocusChange;
             BackgroundImage = (Image)resources.GetObject("$this.BackgroundImage");
             BackgroundImageLayout = ImageLayout.Stretch;
-            ClientSize = new Size(1902, 1033);
-            Controls.Add(button4);
+            ClientSize = new Size(1904, 1041);
             Controls.Add(button3);
             Controls.Add(button2);
+            Controls.Add(HatidAni);
             DoubleBuffered = true;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Icon = (Icon)resources.GetObject("$this.Icon");
+            MaximizeBox = false;
             Name = "Form1";
-            StartPosition = FormStartPosition.CenterScreen;
-            Text = "Form1";
-            WindowState = FormWindowState.Maximized;
+            Text = "HatidAni";
             ResumeLayout(false);
         }
 
         #endregion
+
+        private Button HatidAni;
         private Button button2;
         private Button button3;
-        private Button button4;
     }
 }

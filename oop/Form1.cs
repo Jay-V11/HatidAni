@@ -1,4 +1,4 @@
-namespace oop
+namespace WinFormsApp1
 {
     public partial class Form1 : Form
     {
@@ -7,31 +7,25 @@ namespace oop
             InitializeComponent();
         }
 
+        private void button1_Click(object sender, EventArgs e)
+        {
+            Form2 farmerloginForm = new Form2();
+            farmerloginForm.Show();
+            this.Hide();
+        }
+
         private void button2_Click(object sender, EventArgs e)
         {
-            ShowRoleLogin(new Form4());
+            Form3 vendorloginForm = new Form3();
+            vendorloginForm.Show();
+            this.Hide();
         }
 
         private void button3_Click(object sender, EventArgs e)
         {
-            ShowRoleLogin(new Form2());
-        }
-
-        private void button4_Click(object sender, EventArgs e)
-        {
-            ShowRoleLogin(new Form3());
-        }
-
-        private void ShowRoleLogin(Form loginForm)
-        {
-            Hide();
-            using (loginForm)
-            {
-                loginForm.ShowDialog(this);
-            }
-
-            Show();
-            Activate();
+            Form4 adminloginForm = new Form4();
+            adminloginForm.Show();
+            this.Hide();
         }
     }
 }

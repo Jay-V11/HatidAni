@@ -1,4 +1,4 @@
-﻿namespace oop
+﻿namespace WinFormsApp1
 {
     partial class Form3
     {
@@ -29,76 +29,84 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form3));
-            textBox2 = new TextBox();
             textBox1 = new TextBox();
+            textBox2 = new TextBox();
             button1 = new Button();
-            linkLabel1 = new LinkLabel();
+            button2 = new Button();
+            linkLabel2 = new LinkLabel();
             SuspendLayout();
-            // 
-            // textBox2
-            // 
-            textBox2.BackColor = Color.FromArgb(220, 206, 163);
-            textBox2.BorderStyle = BorderStyle.None;
-            textBox2.Location = new Point(1095, 408);
-            textBox2.Name = "textBox2";
-            textBox2.Size = new Size(396, 20);
-            textBox2.TabIndex = 2;
             // 
             // textBox1
             // 
-            textBox1.BackColor = Color.FromArgb(220, 206, 163);
-            textBox1.BorderStyle = BorderStyle.None;
-            textBox1.Location = new Point(1095, 480);
+            textBox1.BackColor = Color.Tan;
+            textBox1.Font = new Font("Segoe UI", 24F);
+            textBox1.Location = new Point(1080, 389);
             textBox1.Name = "textBox1";
-            textBox1.Size = new Size(396, 20);
-            textBox1.TabIndex = 3;
+            textBox1.Size = new Size(437, 50);
+            textBox1.TabIndex = 1;
+            // 
+            // textBox2
+            // 
+            textBox2.BackColor = Color.Tan;
+            textBox2.Font = new Font("Segoe UI", 24F);
+            textBox2.Location = new Point(1080, 458);
+            textBox2.Name = "textBox2";
+            textBox2.Size = new Size(437, 50);
+            textBox2.TabIndex = 2;
             // 
             // button1
             // 
-            button1.BackColor = Color.Transparent;
-            button1.BackgroundImageLayout = ImageLayout.None;
-            button1.FlatAppearance.BorderSize = 0;
-            button1.FlatStyle = FlatStyle.Flat;
-            button1.Font = new Font("Segoe UI", 18F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button1.ForeColor = Color.Black;
-            button1.Location = new Point(1082, 686);
+            button1.BackgroundImage = (Image)resources.GetObject("button1.BackgroundImage");
+            button1.BackgroundImageLayout = ImageLayout.Stretch;
+            button1.Location = new Point(1064, 670);
             button1.Name = "button1";
-            button1.Size = new Size(257, 57);
-            button1.TabIndex = 4;
-            button1.Text = "LOGIN";
-            button1.TextImageRelation = TextImageRelation.ImageBeforeText;
-            button1.UseVisualStyleBackColor = false;
+            button1.Size = new Size(305, 77);
+            button1.TabIndex = 3;
+            button1.UseVisualStyleBackColor = true;
+            button1.Click += button1_Click;
             // 
-            // linkLabel1
+            // button2
             // 
-            linkLabel1.ActiveLinkColor = Color.DarkGray;
-            linkLabel1.AutoSize = true;
-            linkLabel1.BackColor = Color.Transparent;
-            linkLabel1.DisabledLinkColor = Color.White;
-            linkLabel1.LinkColor = Color.Black;
-            linkLabel1.Location = new Point(1154, 629);
-            linkLabel1.Name = "linkLabel1";
-            linkLabel1.Size = new Size(132, 20);
-            linkLabel1.TabIndex = 5;
-            linkLabel1.TabStop = true;
-            linkLabel1.Text = "CREATE ACCOUNT";
-            linkLabel1.VisitedLinkColor = Color.White;
-            linkLabel1.LinkClicked += linkLabel1_LinkClicked;
+            button2.BackgroundImage = (Image)resources.GetObject("button2.BackgroundImage");
+            button2.BackgroundImageLayout = ImageLayout.Stretch;
+            button2.Location = new Point(870, 736);
+            button2.Name = "button2";
+            button2.Size = new Size(137, 50);
+            button2.TabIndex = 4;
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += button2_Click;
+            // 
+            // linkLabel2
+            // 
+            linkLabel2.AutoSize = true;
+            linkLabel2.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            linkLabel2.LinkColor = Color.Black;
+            linkLabel2.Location = new Point(1146, 578);
+            linkLabel2.Name = "linkLabel2";
+            linkLabel2.Size = new Size(144, 21);
+            linkLabel2.TabIndex = 8;
+            linkLabel2.TabStop = true;
+            linkLabel2.Text = "CREATE  ACCOUNT";
+            linkLabel2.LinkClicked += linkLabel2_LinkClicked;
             // 
             // Form3
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackgroundImage = (Image)resources.GetObject("$this.BackgroundImage");
             BackgroundImageLayout = ImageLayout.Stretch;
-            ClientSize = new Size(1902, 1033);
-            Controls.Add(linkLabel1);
+            ClientSize = new Size(1904, 1041);
+            Controls.Add(linkLabel2);
+            Controls.Add(button2);
             Controls.Add(button1);
-            Controls.Add(textBox1);
             Controls.Add(textBox2);
+            Controls.Add(textBox1);
             DoubleBuffered = true;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Icon = (Icon)resources.GetObject("$this.Icon");
+            MaximizeBox = false;
             Name = "Form3";
-            Text = "Form3";
+            Text = "HatidAni";
             Load += Form3_Load;
             ResumeLayout(false);
             PerformLayout();
@@ -106,9 +114,10 @@
 
         #endregion
 
-        private TextBox textBox2;
         private TextBox textBox1;
+        private TextBox textBox2;
         private Button button1;
-        private LinkLabel linkLabel1;
+        private Button button2;
+        private LinkLabel linkLabel2;
     }
 }

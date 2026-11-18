@@ -1,4 +1,4 @@
-﻿namespace oop
+﻿namespace WinFormsApp1
 {
     partial class Form8
     {
@@ -29,133 +29,82 @@
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Form8));
-            textBox2 = new TextBox();
-            textBox1 = new TextBox();
-            textBox3 = new TextBox();
-            textBox4 = new TextBox();
             textBox5 = new TextBox();
-            textBox6 = new TextBox();
-            textBox7 = new TextBox();
-            textBox8 = new TextBox();
             button1 = new Button();
+            button2 = new Button();
+            pictureBox1 = new PictureBox();
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
             SuspendLayout();
-            // 
-            // textBox2
-            // 
-            textBox2.BackColor = Color.FromArgb(220, 206, 163);
-            textBox2.BorderStyle = BorderStyle.None;
-            textBox2.Location = new Point(1177, 331);
-            textBox2.Name = "textBox2";
-            textBox2.Size = new Size(587, 20);
-            textBox2.TabIndex = 3;
-            // 
-            // textBox1
-            // 
-            textBox1.BackColor = Color.FromArgb(220, 206, 163);
-            textBox1.BorderStyle = BorderStyle.None;
-            textBox1.Location = new Point(1177, 393);
-            textBox1.Name = "textBox1";
-            textBox1.Size = new Size(587, 20);
-            textBox1.TabIndex = 4;
-            // 
-            // textBox3
-            // 
-            textBox3.BackColor = Color.FromArgb(220, 206, 163);
-            textBox3.BorderStyle = BorderStyle.None;
-            textBox3.Location = new Point(1177, 463);
-            textBox3.Name = "textBox3";
-            textBox3.Size = new Size(587, 20);
-            textBox3.TabIndex = 5;
-            // 
-            // textBox4
-            // 
-            textBox4.BackColor = Color.FromArgb(220, 206, 163);
-            textBox4.BorderStyle = BorderStyle.None;
-            textBox4.Location = new Point(1177, 535);
-            textBox4.Name = "textBox4";
-            textBox4.Size = new Size(587, 20);
-            textBox4.TabIndex = 6;
             // 
             // textBox5
             // 
-            textBox5.BackColor = Color.FromArgb(220, 206, 163);
-            textBox5.BorderStyle = BorderStyle.None;
-            textBox5.Location = new Point(1177, 600);
+            textBox5.BackColor = Color.Tan;
+            textBox5.Font = new Font("Segoe UI", 18F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            textBox5.Location = new Point(1107, 559);
+            textBox5.Multiline = true;
             textBox5.Name = "textBox5";
-            textBox5.Size = new Size(587, 20);
-            textBox5.TabIndex = 7;
-            // 
-            // textBox6
-            // 
-            textBox6.BackColor = Color.FromArgb(220, 206, 163);
-            textBox6.BorderStyle = BorderStyle.None;
-            textBox6.Location = new Point(1177, 600);
-            textBox6.Name = "textBox6";
-            textBox6.Size = new Size(587, 20);
-            textBox6.TabIndex = 8;
-            // 
-            // textBox7
-            // 
-            textBox7.BackColor = Color.FromArgb(220, 206, 163);
-            textBox7.BorderStyle = BorderStyle.None;
-            textBox7.Location = new Point(1177, 668);
-            textBox7.Name = "textBox7";
-            textBox7.Size = new Size(587, 20);
-            textBox7.TabIndex = 9;
-            // 
-            // textBox8
-            // 
-            textBox8.BackColor = Color.FromArgb(220, 206, 163);
-            textBox8.BorderStyle = BorderStyle.None;
-            textBox8.Location = new Point(1177, 735);
-            textBox8.Name = "textBox8";
-            textBox8.Size = new Size(587, 20);
-            textBox8.TabIndex = 10;
+            textBox5.Size = new Size(438, 51);
+            textBox5.TabIndex = 10;
             // 
             // button1
             // 
-            button1.FlatAppearance.BorderSize = 0;
-            button1.FlatStyle = FlatStyle.Flat;
-            button1.Image = (Image)resources.GetObject("button1.Image");
-            button1.Location = new Point(1059, 830);
+            button1.BackgroundImage = (Image)resources.GetObject("button1.BackgroundImage");
+            button1.BackgroundImageLayout = ImageLayout.Stretch;
+            button1.Location = new Point(1081, 678);
             button1.Name = "button1";
-            button1.Size = new Size(259, 50);
+            button1.Size = new Size(308, 77);
             button1.TabIndex = 11;
             button1.UseVisualStyleBackColor = true;
+            button1.Click += button1_Click;
+            // 
+            // button2
+            // 
+            button2.BackgroundImage = (Image)resources.GetObject("button2.BackgroundImage");
+            button2.BackgroundImageLayout = ImageLayout.Stretch;
+            button2.Location = new Point(890, 748);
+            button2.Name = "button2";
+            button2.Size = new Size(146, 61);
+            button2.TabIndex = 14;
+            button2.UseVisualStyleBackColor = true;
+            button2.Click += button2_Click;
+            // 
+            // pictureBox1
+            // 
+            pictureBox1.BackgroundImage = (Image)resources.GetObject("pictureBox1.BackgroundImage");
+            pictureBox1.BackgroundImageLayout = ImageLayout.Stretch;
+            pictureBox1.Location = new Point(669, 178);
+            pictureBox1.Name = "pictureBox1";
+            pictureBox1.Size = new Size(150, 130);
+            pictureBox1.TabIndex = 15;
+            pictureBox1.TabStop = false;
             // 
             // Form8
             // 
-            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackgroundImage = (Image)resources.GetObject("$this.BackgroundImage");
             BackgroundImageLayout = ImageLayout.Stretch;
-            ClientSize = new Size(1902, 1033);
+            ClientSize = new Size(1904, 1041);
+            Controls.Add(pictureBox1);
+            Controls.Add(button2);
             Controls.Add(button1);
-            Controls.Add(textBox8);
-            Controls.Add(textBox7);
-            Controls.Add(textBox6);
             Controls.Add(textBox5);
-            Controls.Add(textBox4);
-            Controls.Add(textBox3);
-            Controls.Add(textBox1);
-            Controls.Add(textBox2);
             DoubleBuffered = true;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            Icon = (Icon)resources.GetObject("$this.Icon");
+            MinimizeBox = false;
             Name = "Form8";
-            Text = "Form8";
+            Text = "HatidAni";
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
 
         #endregion
 
-        private TextBox textBox2;
-        private TextBox textBox1;
-        private TextBox textBox3;
-        private TextBox textBox4;
         private TextBox textBox5;
-        private TextBox textBox6;
-        private TextBox textBox7;
-        private TextBox textBox8;
         private Button button1;
+        private Button button2;
+        private PictureBox pictureBox1;
     }
 }
