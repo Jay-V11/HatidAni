@@ -19,8 +19,6 @@
             buttonBack = new Button();
             panelCardLeft = new Panel();
             labelTitle = new Label();
-            txtCreditBalance = new TextBox();
-            lblCreditBalance = new Label();
             txtNewPassword = new TextBox();
             lblNewPassword = new Label();
             txtCurrentPassword = new TextBox();
@@ -90,8 +88,6 @@
             panelCardLeft.BackColor = Color.FromArgb(248, 252, 245);
             panelCardLeft.BorderStyle = BorderStyle.FixedSingle;
             panelCardLeft.Controls.Add(labelTitle);
-            panelCardLeft.Controls.Add(txtCreditBalance);
-            panelCardLeft.Controls.Add(lblCreditBalance);
             panelCardLeft.Controls.Add(txtNewPassword);
             panelCardLeft.Controls.Add(lblNewPassword);
             panelCardLeft.Controls.Add(txtCurrentPassword);
@@ -121,30 +117,6 @@
             labelTitle.TabIndex = 2;
             labelTitle.Text = "Vendor Profile Management";
             labelTitle.Click += labelTitle_Click;
-            // 
-            // txtCreditBalance
-            // 
-            txtCreditBalance.BackColor = Color.FromArgb(235, 245, 230);
-            txtCreditBalance.BorderStyle = BorderStyle.FixedSingle;
-            txtCreditBalance.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
-            txtCreditBalance.ForeColor = Color.FromArgb(33, 66, 30);
-            txtCreditBalance.Location = new Point(50, 500);
-            txtCreditBalance.Name = "txtCreditBalance";
-            txtCreditBalance.ReadOnly = true;
-            txtCreditBalance.Size = new Size(700, 50);
-            txtCreditBalance.TabIndex = 13;
-            txtCreditBalance.Text = "₱5,450.00";
-            // 
-            // lblCreditBalance
-            // 
-            lblCreditBalance.AutoSize = true;
-            lblCreditBalance.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblCreditBalance.ForeColor = Color.FromArgb(33, 66, 30);
-            lblCreditBalance.Location = new Point(50, 470);
-            lblCreditBalance.Name = "lblCreditBalance";
-            lblCreditBalance.Size = new Size(185, 21);
-            lblCreditBalance.TabIndex = 12;
-            lblCreditBalance.Text = "Credit Balance (Wallet)";
             // 
             // txtNewPassword
             // 
@@ -196,7 +168,7 @@
             lblSection1.BorderStyle = BorderStyle.FixedSingle;
             lblSection1.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             lblSection1.ForeColor = Color.FromArgb(33, 66, 30);
-            lblSection1.Location = new Point(50, 570);
+            lblSection1.Location = new Point(50, 574);
             lblSection1.Name = "lblSection1";
             lblSection1.Size = new Size(224, 32);
             lblSection1.TabIndex = 7;
@@ -404,8 +376,6 @@
         private TextBox txtStallName;
         private Label lblMarketLocation;
         private TextBox txtMarketLocation;
-        private Label lblCreditBalance;
-        private TextBox txtCreditBalance;
         private Label lblSection1;
         private Label lblCurrentPassword;
         private TextBox txtCurrentPassword;

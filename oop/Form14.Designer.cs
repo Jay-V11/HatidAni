@@ -32,14 +32,6 @@
             lblDeliveryFeeTitle = new Label();
             lblSubtotalValue = new Label();
             lblSubtotalTitle = new Label();
-            cmbPaymentTerm = new ComboBox();
-            lblPaymentTerm = new Label();
-            txtContactNumber = new TextBox();
-            lblContactNumber = new Label();
-            txtCustomerAddress = new TextBox();
-            lblCustomerAddress = new Label();
-            txtCustomerName = new TextBox();
-            lblCustomerName = new Label();
             dgvOrderItems = new DataGridView();
             colItem = new DataGridViewTextBoxColumn();
             colQuantity = new DataGridViewTextBoxColumn();
@@ -93,7 +85,7 @@
             lblHeaderSubtitle.AutoSize = true;
             lblHeaderSubtitle.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
             lblHeaderSubtitle.ForeColor = Color.FromArgb(25, 35, 22);
-            
+            lblHeaderSubtitle.Image = HatidAni.Properties.Resources.hatidani_bg;
             lblHeaderSubtitle.ImageAlign = ContentAlignment.MiddleLeft;
             lblHeaderSubtitle.Location = new Point(596, 25);
             lblHeaderSubtitle.Name = "lblHeaderSubtitle";
@@ -113,14 +105,6 @@
             pnlCard.Controls.Add(lblDeliveryFeeTitle);
             pnlCard.Controls.Add(lblSubtotalValue);
             pnlCard.Controls.Add(lblSubtotalTitle);
-            pnlCard.Controls.Add(cmbPaymentTerm);
-            pnlCard.Controls.Add(lblPaymentTerm);
-            pnlCard.Controls.Add(txtContactNumber);
-            pnlCard.Controls.Add(lblContactNumber);
-            pnlCard.Controls.Add(txtCustomerAddress);
-            pnlCard.Controls.Add(lblCustomerAddress);
-            pnlCard.Controls.Add(txtCustomerName);
-            pnlCard.Controls.Add(lblCustomerName);
             pnlCard.Controls.Add(dgvOrderItems);
             pnlCard.Location = new Point(160, 130);
             pnlCard.Name = "pnlCard";
@@ -200,93 +184,6 @@
             lblSubtotalTitle.Size = new Size(86, 25);
             lblSubtotalTitle.TabIndex = 9;
             lblSubtotalTitle.Text = "Subtotal:";
-            // 
-            // cmbPaymentTerm
-            // 
-            cmbPaymentTerm.BackColor = Color.White;
-            cmbPaymentTerm.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbPaymentTerm.Font = new Font("Segoe UI", 12F);
-            cmbPaymentTerm.FormattingEnabled = true;
-            cmbPaymentTerm.Items.AddRange(new object[] { "GCash", "Cash on Delivery (COD)", "Vendor Credit Balance" });
-            cmbPaymentTerm.Location = new Point(45, 727);
-            cmbPaymentTerm.Name = "cmbPaymentTerm";
-            cmbPaymentTerm.Size = new Size(340, 29);
-            cmbPaymentTerm.TabIndex = 8;
-            // 
-            // lblPaymentTerm
-            // 
-            lblPaymentTerm.AutoSize = true;
-            lblPaymentTerm.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblPaymentTerm.ForeColor = Color.FromArgb(33, 66, 30);
-            lblPaymentTerm.Location = new Point(45, 700);
-            lblPaymentTerm.Name = "lblPaymentTerm";
-            lblPaymentTerm.Size = new Size(120, 21);
-            lblPaymentTerm.TabIndex = 7;
-            lblPaymentTerm.Text = "Payment Term";
-            // 
-            // txtContactNumber
-            // 
-            txtContactNumber.BackColor = Color.FromArgb(253, 226, 202);
-            txtContactNumber.BorderStyle = BorderStyle.FixedSingle;
-            txtContactNumber.Font = new Font("Segoe UI", 12.5F);
-            txtContactNumber.Location = new Point(45, 652);
-            txtContactNumber.Name = "txtContactNumber";
-            txtContactNumber.Size = new Size(680, 30);
-            txtContactNumber.TabIndex = 6;
-            // 
-            // lblContactNumber
-            // 
-            lblContactNumber.AutoSize = true;
-            lblContactNumber.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblContactNumber.ForeColor = Color.FromArgb(33, 66, 30);
-            lblContactNumber.Location = new Point(45, 625);
-            lblContactNumber.Name = "lblContactNumber";
-            lblContactNumber.Size = new Size(136, 21);
-            lblContactNumber.TabIndex = 5;
-            lblContactNumber.Text = "Contact Number";
-            // 
-            // txtCustomerAddress
-            // 
-            txtCustomerAddress.BackColor = Color.FromArgb(253, 226, 202);
-            txtCustomerAddress.BorderStyle = BorderStyle.FixedSingle;
-            txtCustomerAddress.Font = new Font("Segoe UI", 12F);
-            txtCustomerAddress.Location = new Point(45, 539);
-            txtCustomerAddress.Multiline = true;
-            txtCustomerAddress.Name = "txtCustomerAddress";
-            txtCustomerAddress.Size = new Size(680, 68);
-            txtCustomerAddress.TabIndex = 4;
-            // 
-            // lblCustomerAddress
-            // 
-            lblCustomerAddress.AutoSize = true;
-            lblCustomerAddress.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblCustomerAddress.ForeColor = Color.FromArgb(33, 66, 30);
-            lblCustomerAddress.Location = new Point(45, 512);
-            lblCustomerAddress.Name = "lblCustomerAddress";
-            lblCustomerAddress.Size = new Size(208, 21);
-            lblCustomerAddress.TabIndex = 3;
-            lblCustomerAddress.Text = "Market / Delivery Address";
-            // 
-            // txtCustomerName
-            // 
-            txtCustomerName.BackColor = Color.FromArgb(253, 226, 202);
-            txtCustomerName.BorderStyle = BorderStyle.FixedSingle;
-            txtCustomerName.Font = new Font("Segoe UI", 12.5F);
-            txtCustomerName.Location = new Point(45, 462);
-            txtCustomerName.Name = "txtCustomerName";
-            txtCustomerName.Size = new Size(680, 30);
-            txtCustomerName.TabIndex = 2;
-            // 
-            // lblCustomerName
-            // 
-            lblCustomerName.AutoSize = true;
-            lblCustomerName.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblCustomerName.ForeColor = Color.FromArgb(33, 66, 30);
-            lblCustomerName.Location = new Point(45, 435);
-            lblCustomerName.Name = "lblCustomerName";
-            lblCustomerName.Size = new Size(203, 21);
-            lblCustomerName.TabIndex = 1;
-            lblCustomerName.Text = "Vendor / Customer Name";
             // 
             // dgvOrderItems
             // 
@@ -429,14 +326,6 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colQuantity;
         private System.Windows.Forms.DataGridViewTextBoxColumn colUnitPrice;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubtotal;
-        private System.Windows.Forms.Label lblCustomerName;
-        private System.Windows.Forms.TextBox txtCustomerName;
-        private System.Windows.Forms.Label lblCustomerAddress;
-        private System.Windows.Forms.TextBox txtCustomerAddress;
-        private System.Windows.Forms.Label lblContactNumber;
-        private System.Windows.Forms.TextBox txtContactNumber;
-        private System.Windows.Forms.Label lblPaymentTerm;
-        private System.Windows.Forms.ComboBox cmbPaymentTerm;
         private System.Windows.Forms.Label lblSubtotalTitle;
         private System.Windows.Forms.Label lblSubtotalValue;
         private System.Windows.Forms.Label lblDeliveryFeeTitle;

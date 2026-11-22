@@ -121,7 +121,7 @@
   <data name="panel1.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAATMAAACECAYAAAD84MwnAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        vgAADr4B6kKxwAAAB/1JREFUeF7t3W2SnDYURmHvf2eOs4vEyRrsuMpBoqW+Ei9q0XxJ6vPjKduNoIHh
+        vQAADr0BR/uQrQAAB/1JREFUeF7t3W2SnDYURmHvf2eOs4vEyRrsuMpBoqW+Ei9q0XxJ6vPjKduNoIHh
         Hs9MxZMv//z3x+9rfKvzC0CzxGx/v1DpPa+Nmbo5APphZloF5Wyl9yZmAOqZmVZBOVvpvYkZgHpmplVQ
         7kTMANQzM62CcidihvG5Zy9Q20d29HWbmVZBuRMxw/j8QH/oM0jMziBuDHCVo4f6CFedz4gx+7l0X8zC
         w3XVBxRoiX/2xVy0Ks7rc6ZlZK5CzIAGxGdfzEWL4vk6z5mWkbmKD9jXxBd58sG003HyY4fjZ68Do5ue
@@ -305,7 +305,7 @@
   <data name="pictureBoxAvatar.BackgroundImage" type="System.Drawing.Bitmap, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>
         iVBORw0KGgoAAAANSUhEUgAAA9QAAAPUCAIAAADDtubTAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAO
-        wgAADsIBFShKgAAA/7JJREFUeF7s/QecJFW9/gG/7/u/Cmya1LlCd1dXVYeJG9hdkgQBAUWQq1eJioAR
+        wQAADsEBuJFr7QAA/7JJREFUeF7s/QecJFW9/gG/7/u/Cmya1LlCd1dXVYeJG9hdkgQBAUWQq1eJioAR
         JYORoKLXQBZURAWziChJr6ASBTERVLJkNu/kzmHep/o3Wza9O4Tdnp6e2ef7eT61p2p6Zrur6tT5VvWp
         U/+fCUIIIYQQQkhToHwTQgghhBDSJCjfhBBCCCGENAnKNyGEEEIIIU2C8k0IIYQQQkiToHwTQgghhBDS
         JCjfhBBCCCGENAnKNyGEEEIIIU2C8k0IIYQQQkiToHwTQgghhBDSJCjfhBBCCCGENAnKNyGEEEIIIU2C

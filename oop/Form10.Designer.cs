@@ -37,20 +37,19 @@
             // textBox5
             // 
             textBox5.BackColor = Color.Tan;
-            textBox5.Font = new Font("Segoe UI", 18F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            textBox5.Location = new Point(1105, 557);
-            textBox5.Multiline = true;
+            textBox5.Font = new Font("Segoe UI", 24F);
+            textBox5.Location = new Point(1084, 571);
             textBox5.Name = "textBox5";
-            textBox5.Size = new Size(441, 51);
+            textBox5.Size = new Size(441, 50);
             textBox5.TabIndex = 11;
             // 
             // button1
             // 
             button1.BackgroundImage = (Image)resources.GetObject("button1.BackgroundImage");
             button1.BackgroundImageLayout = ImageLayout.Stretch;
-            button1.Location = new Point(1084, 677);
+            button1.Location = new Point(1084, 730);
             button1.Name = "button1";
-            button1.Size = new Size(308, 77);
+            button1.Size = new Size(308, 83);
             button1.TabIndex = 12;
             button1.UseVisualStyleBackColor = true;
             button1.Click += button1_Click;
@@ -82,6 +81,7 @@
             MinimizeBox = false;
             Name = "Form10";
             Text = "HatidAni";
+            Load += Form10_Load;
             ResumeLayout(false);
             PerformLayout();
         }

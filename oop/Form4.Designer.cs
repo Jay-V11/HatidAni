@@ -33,7 +33,7 @@
             textBox2 = new TextBox();
             button1 = new Button();
             button2 = new Button();
-            linkLabel2 = new LinkLabel();
+            linkLabel1 = new LinkLabel();
             SuspendLayout();
             // 
             // textBox1
@@ -54,6 +54,7 @@
             textBox2.Name = "textBox2";
             textBox2.Size = new Size(437, 50);
             textBox2.TabIndex = 3;
+            textBox2.UseSystemPasswordChar = true;
             // 
             // button1
             // 
@@ -77,18 +78,18 @@
             button2.UseVisualStyleBackColor = true;
             button2.Click += button2_Click;
             // 
-            // linkLabel2
+            // linkLabel1
             // 
-            linkLabel2.AutoSize = true;
-            linkLabel2.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            linkLabel2.LinkColor = Color.Black;
-            linkLabel2.Location = new Point(1144, 577);
-            linkLabel2.Name = "linkLabel2";
-            linkLabel2.Size = new Size(140, 21);
-            linkLabel2.TabIndex = 7;
-            linkLabel2.TabStop = true;
-            linkLabel2.Text = "CREATE ACCOUNT";
-            linkLabel2.LinkClicked += linkLabel2_LinkClicked;
+            linkLabel1.AutoSize = true;
+            linkLabel1.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            linkLabel1.LinkColor = Color.Black;
+            linkLabel1.Location = new Point(1132, 580);
+            linkLabel1.Name = "linkLabel1";
+            linkLabel1.Size = new Size(158, 21);
+            linkLabel1.TabIndex = 8;
+            linkLabel1.TabStop = true;
+            linkLabel1.Text = "FORGOT PASSWORD";
+            linkLabel1.LinkClicked += linkLabel1_LinkClicked_1;
             // 
             // Form4
             // 
@@ -97,7 +98,7 @@
             BackgroundImage = (Image)resources.GetObject("$this.BackgroundImage");
             BackgroundImageLayout = ImageLayout.Stretch;
             ClientSize = new Size(1904, 1041);
-            Controls.Add(linkLabel2);
+            Controls.Add(linkLabel1);
             Controls.Add(button2);
             Controls.Add(button1);
             Controls.Add(textBox2);
@@ -119,6 +120,6 @@
         private TextBox textBox2;
         private Button button1;
         private Button button2;
-        private LinkLabel linkLabel2;
+        private LinkLabel linkLabel1;
     }
 }

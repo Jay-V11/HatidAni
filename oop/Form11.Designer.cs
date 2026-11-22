@@ -26,8 +26,6 @@
             button7 = new Button();
             button1 = new Button();
             pnlBanner = new Panel();
-            btnToggleEntry = new Button();
-            btnToggleListings = new Button();
             lblFarmerInfo = new Label();
             lblFarmerName = new Label();
             workspaceGrid = new TableLayoutPanel();
@@ -41,16 +39,17 @@
             txtQuantity = new TextBox();
             lblHarvestDate = new Label();
             txtHarvestDate = new TextBox();
-            lblPrice = new Label();
-            txtPrice = new TextBox();
             btnAddCrop = new Button();
             pnlListingsCard = new Panel();
             dgvListings = new DataGridView();
+            colQciStatus = new DataGridViewTextBoxColumn();
+            colReview = new DataGridViewTextBoxColumn();
             colCropType = new DataGridViewTextBoxColumn();
             colVariety = new DataGridViewTextBoxColumn();
             colStock = new DataGridViewTextBoxColumn();
             colPrice = new DataGridViewTextBoxColumn();
-            colStatus = new DataGridViewTextBoxColumn();
+            colHarvestDate = new DataGridViewTextBoxColumn();
+            colExpiryDate = new DataGridViewTextBoxColumn();
             lblListingsHeader = new Label();
             pnlHeader.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
@@ -153,8 +152,6 @@
             pnlBanner.BackgroundImageLayout = ImageLayout.Stretch;
             pnlBanner.Controls.Add(button1);
             pnlBanner.Controls.Add(button7);
-            pnlBanner.Controls.Add(btnToggleEntry);
-            pnlBanner.Controls.Add(btnToggleListings);
             pnlBanner.Controls.Add(lblFarmerInfo);
             pnlBanner.Controls.Add(lblFarmerName);
             pnlBanner.Dock = DockStyle.Top;
@@ -163,35 +160,7 @@
             pnlBanner.Name = "pnlBanner";
             pnlBanner.Size = new Size(1924, 104);
             pnlBanner.TabIndex = 1;
-            // 
-            // btnToggleEntry
-            // 
-            btnToggleEntry.BackColor = Color.White;
-            btnToggleEntry.FlatStyle = FlatStyle.Flat;
-            btnToggleEntry.Font = new Font("Arial", 11F, FontStyle.Bold);
-            btnToggleEntry.ForeColor = Color.FromArgb(27, 67, 44);
-            btnToggleEntry.Location = new Point(1712, 25);
-            btnToggleEntry.Margin = new Padding(4, 3, 4, 3);
-            btnToggleEntry.Name = "btnToggleEntry";
-            btnToggleEntry.Size = new Size(175, 52);
-            btnToggleEntry.TabIndex = 0;
-            btnToggleEntry.Text = "➕ Crop Entry";
-            btnToggleEntry.UseVisualStyleBackColor = false;
-            // 
-            // btnToggleListings
-            // 
-            btnToggleListings.BackColor = Color.FromArgb(27, 67, 44);
-            btnToggleListings.FlatStyle = FlatStyle.Flat;
-            btnToggleListings.Font = new Font("Arial", 11F, FontStyle.Bold);
-            btnToggleListings.ForeColor = Color.White;
-            btnToggleListings.Location = new Point(1438, 25);
-            btnToggleListings.Margin = new Padding(4, 3, 4, 3);
-            btnToggleListings.Name = "btnToggleListings";
-            btnToggleListings.Size = new Size(210, 52);
-            btnToggleListings.TabIndex = 1;
-            btnToggleListings.Text = "📦 Current Listings";
-            btnToggleListings.UseVisualStyleBackColor = false;
-            btnToggleListings.Click += btnToggleListings_Click;
+            pnlBanner.Paint += pnlBanner_Paint;
             // 
             // lblFarmerInfo
             // 
@@ -233,7 +202,7 @@
             workspaceGrid.Margin = new Padding(4, 3, 4, 3);
             workspaceGrid.Name = "workspaceGrid";
             workspaceGrid.Padding = new Padding(23);
-            workspaceGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
+            workspaceGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             workspaceGrid.Size = new Size(1924, 865);
             workspaceGrid.TabIndex = 0;
             // 
@@ -251,8 +220,6 @@
             pnlEntryCard.Controls.Add(txtQuantity);
             pnlEntryCard.Controls.Add(lblHarvestDate);
             pnlEntryCard.Controls.Add(txtHarvestDate);
-            pnlEntryCard.Controls.Add(lblPrice);
-            pnlEntryCard.Controls.Add(txtPrice);
             pnlEntryCard.Controls.Add(btnAddCrop);
             pnlEntryCard.Dock = DockStyle.Fill;
             pnlEntryCard.Location = new Point(27, 26);
@@ -261,6 +228,7 @@
             pnlEntryCard.Padding = new Padding(23);
             pnlEntryCard.Size = new Size(649, 813);
             pnlEntryCard.TabIndex = 0;
+            pnlEntryCard.Paint += pnlEntryCard_Paint;
             // 
             // lblEntryHeader
             // 
@@ -288,19 +256,19 @@
             // cmbCropType
             // 
             cmbCropType.DropDownStyle = ComboBoxStyle.DropDownList;
-            cmbCropType.Font = new Font("Arial", 12F);
+            cmbCropType.Font = new Font("Arial", 24F);
             cmbCropType.Items.AddRange(new object[] { "Leafy Greens", "Root Crops", "Grains & Cereals", "Fruit Vegetables", "Legumes & Beans" });
             cmbCropType.Location = new Point(29, 115);
             cmbCropType.Margin = new Padding(4, 3, 4, 3);
             cmbCropType.Name = "cmbCropType";
-            cmbCropType.Size = new Size(601, 26);
+            cmbCropType.Size = new Size(601, 44);
             cmbCropType.TabIndex = 2;
             // 
             // lblVariety
             // 
             lblVariety.Font = new Font("Arial", 11F, FontStyle.Bold);
             lblVariety.ForeColor = Color.FromArgb(27, 67, 44);
-            lblVariety.Location = new Point(29, 179);
+            lblVariety.Location = new Point(27, 195);
             lblVariety.Margin = new Padding(4, 0, 4, 0);
             lblVariety.Name = "lblVariety";
             lblVariety.Size = new Size(119, 25);
@@ -309,31 +277,31 @@
             // 
             // txtVariety
             // 
-            txtVariety.Font = new Font("Arial", 12F);
-            txtVariety.Location = new Point(27, 207);
+            txtVariety.Font = new Font("Arial", 24F);
+            txtVariety.Location = new Point(27, 223);
             txtVariety.Margin = new Padding(4, 3, 4, 3);
             txtVariety.Name = "txtVariety";
-            txtVariety.Size = new Size(603, 26);
+            txtVariety.Size = new Size(603, 44);
             txtVariety.TabIndex = 4;
             // 
             // lblQuantity
             // 
             lblQuantity.Font = new Font("Arial", 11F, FontStyle.Bold);
             lblQuantity.ForeColor = Color.FromArgb(27, 67, 44);
-            lblQuantity.Location = new Point(29, 271);
+            lblQuantity.Location = new Point(27, 300);
             lblQuantity.Margin = new Padding(4, 0, 4, 0);
             lblQuantity.Name = "lblQuantity";
-            lblQuantity.Size = new Size(642, 25);
+            lblQuantity.Size = new Size(601, 25);
             lblQuantity.TabIndex = 5;
             lblQuantity.Text = "Quantity (kg):";
             // 
             // txtQuantity
             // 
-            txtQuantity.Font = new Font("Arial", 12F);
-            txtQuantity.Location = new Point(29, 300);
+            txtQuantity.Font = new Font("Arial", 24F);
+            txtQuantity.Location = new Point(27, 348);
             txtQuantity.Margin = new Padding(4, 3, 4, 3);
             txtQuantity.Name = "txtQuantity";
-            txtQuantity.Size = new Size(601, 26);
+            txtQuantity.Size = new Size(601, 44);
             txtQuantity.TabIndex = 6;
             txtQuantity.Text = "0.00";
             // 
@@ -341,44 +309,22 @@
             // 
             lblHarvestDate.Font = new Font("Arial", 11F, FontStyle.Bold);
             lblHarvestDate.ForeColor = Color.FromArgb(27, 67, 44);
-            lblHarvestDate.Location = new Point(29, 363);
+            lblHarvestDate.Location = new Point(27, 437);
             lblHarvestDate.Margin = new Padding(4, 0, 4, 0);
             lblHarvestDate.Name = "lblHarvestDate";
-            lblHarvestDate.Size = new Size(642, 25);
+            lblHarvestDate.Size = new Size(603, 25);
             lblHarvestDate.TabIndex = 7;
             lblHarvestDate.Text = "Harvest Date:";
             // 
             // txtHarvestDate
             // 
-            txtHarvestDate.Font = new Font("Arial", 12F);
-            txtHarvestDate.Location = new Point(29, 392);
+            txtHarvestDate.Font = new Font("Arial", 24F);
+            txtHarvestDate.Location = new Point(29, 474);
             txtHarvestDate.Margin = new Padding(4, 3, 4, 3);
             txtHarvestDate.Name = "txtHarvestDate";
-            txtHarvestDate.Size = new Size(601, 26);
+            txtHarvestDate.Size = new Size(601, 44);
             txtHarvestDate.TabIndex = 8;
-            txtHarvestDate.Text = "October 2026";
-            // 
-            // lblPrice
-            // 
-            lblPrice.Font = new Font("Arial", 11F, FontStyle.Bold);
-            lblPrice.ForeColor = Color.FromArgb(27, 67, 44);
-            lblPrice.Location = new Point(29, 456);
-            lblPrice.Margin = new Padding(4, 0, 4, 0);
-            lblPrice.Name = "lblPrice";
-            lblPrice.Size = new Size(642, 25);
-            lblPrice.TabIndex = 9;
-            lblPrice.Text = "Price per kg (₱):";
-            // 
-            // txtPrice
-            // 
-            txtPrice.Font = new Font("Arial", 12F);
-            txtPrice.Location = new Point(29, 484);
-            txtPrice.Margin = new Padding(4, 3, 4, 3);
-            txtPrice.Name = "txtPrice";
-            txtPrice.Size = new Size(601, 26);
-            txtPrice.TabIndex = 10;
-            txtPrice.Text = "0.00";
-            txtPrice.TextChanged += txtPrice_TextChanged;
+            txtHarvestDate.Text = "2026-11-20";
             // 
             // btnAddCrop
             // 
@@ -414,7 +360,7 @@
             dgvListings.AllowUserToAddRows = false;
             dgvListings.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             dgvListings.BackgroundColor = Color.OldLace;
-            dgvListings.Columns.AddRange(new DataGridViewColumn[] { colCropType, colVariety, colStock, colPrice, colStatus });
+            dgvListings.Columns.AddRange(new DataGridViewColumn[] { colQciStatus, colReview, colCropType, colVariety, colStock, colPrice, colHarvestDate, colExpiryDate });
             dgvListings.Dock = DockStyle.Fill;
             dgvListings.Location = new Point(23, 69);
             dgvListings.Margin = new Padding(4, 3, 4, 3);
@@ -422,6 +368,16 @@
             dgvListings.Size = new Size(1167, 721);
             dgvListings.TabIndex = 0;
             dgvListings.CellContentClick += dgvListings_CellContentClick;
+            // 
+            // colQciStatus
+            // 
+            colQciStatus.HeaderText = "QCI status";
+            colQciStatus.Name = "colQciStatus";
+            // 
+            // colReview
+            // 
+            colReview.HeaderText = "Review";
+            colReview.Name = "colReview";
             // 
             // colCropType
             // 
@@ -440,13 +396,18 @@
             // 
             // colPrice
             // 
-            colPrice.HeaderText = "Price / kg";
+            colPrice.HeaderText = "Price/kg";
             colPrice.Name = "colPrice";
             // 
-            // colStatus
+            // colHarvestDate
             // 
-            colStatus.HeaderText = "Status";
-            colStatus.Name = "colStatus";
+            colHarvestDate.HeaderText = "Harvest Date";
+            colHarvestDate.Name = "colHarvestDate";
+            // 
+            // colExpiryDate
+            // 
+            colExpiryDate.HeaderText = "Expiry Date";
+            colExpiryDate.Name = "colExpiryDate";
             // 
             // lblListingsHeader
             // 
@@ -505,8 +466,6 @@
         private System.Windows.Forms.Panel pnlBanner;
         private System.Windows.Forms.Label lblFarmerName;
         private System.Windows.Forms.Label lblFarmerInfo;
-        private System.Windows.Forms.Button btnToggleListings;
-        private System.Windows.Forms.Button btnToggleEntry;
         private System.Windows.Forms.TableLayoutPanel workspaceGrid;
         private System.Windows.Forms.Panel pnlEntryCard;
         private System.Windows.Forms.Label lblEntryHeader;
@@ -514,23 +473,24 @@
         private System.Windows.Forms.ComboBox cmbCropType;
         private System.Windows.Forms.Label lblVariety;
         private System.Windows.Forms.TextBox txtVariety;
-        private System.Windows.Forms.Label lblQuantity;
-        private System.Windows.Forms.TextBox txtQuantity;
         private System.Windows.Forms.Label lblHarvestDate;
         private System.Windows.Forms.TextBox txtHarvestDate;
-        private System.Windows.Forms.Label lblPrice;
-        private System.Windows.Forms.TextBox txtPrice;
         private System.Windows.Forms.Button btnAddCrop;
         private System.Windows.Forms.Panel pnlListingsCard;
         private System.Windows.Forms.Label lblListingsHeader;
         private System.Windows.Forms.DataGridView dgvListings;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colQciStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colReview;
         private System.Windows.Forms.DataGridViewTextBoxColumn colCropType;
         private System.Windows.Forms.DataGridViewTextBoxColumn colVariety;
         private System.Windows.Forms.DataGridViewTextBoxColumn colStock;
         private System.Windows.Forms.DataGridViewTextBoxColumn colPrice;
-        private System.Windows.Forms.DataGridViewTextBoxColumn colStatus;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colHarvestDate;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colExpiryDate;
         private Button button1;
         private Button button7;
         private PictureBox pictureBox2;
+        private Label lblQuantity;
+        private TextBox txtQuantity;
     }
 }

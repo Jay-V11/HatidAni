@@ -4,11 +4,10 @@
     {
         private System.ComponentModel.IContainer components = null;
 
-      
         private System.Windows.Forms.Panel panel1;
         private System.Windows.Forms.TabControl tabControl1;
 
-        
+        // Admin Dispatch Allocation (tabPage1) - Weight (kg) removed
         private System.Windows.Forms.TabPage tabPage1;
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.Label label2;
@@ -17,13 +16,11 @@
         private System.Windows.Forms.ComboBox comboBox1;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.ComboBox comboBox2;
-        private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.NumericUpDown numericUpDown1;
         private System.Windows.Forms.Button button1;
         private System.Windows.Forms.Button button2;
         private System.Windows.Forms.DataGridView dataGridView1;
 
-       
+        // Admin Quality Inspection (tabPage2)
         private System.Windows.Forms.TabPage tabPage2;
         private System.Windows.Forms.GroupBox groupBox2;
         private System.Windows.Forms.Label label6;
@@ -38,7 +35,7 @@
         private System.Windows.Forms.Button button4;
         private System.Windows.Forms.DataGridView dataGridView2;
 
-       
+        // Farmer Payout History (tabPage3)
         private System.Windows.Forms.TabPage tabPage3;
         private System.Windows.Forms.Panel panel2;
         private System.Windows.Forms.Label label10;
@@ -69,8 +66,6 @@
             groupBox1 = new GroupBox();
             button2 = new Button();
             button1 = new Button();
-            numericUpDown1 = new NumericUpDown();
-            label5 = new Label();
             comboBox2 = new ComboBox();
             label4 = new Label();
             comboBox1 = new ComboBox();
@@ -105,7 +100,6 @@
             tabPage1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridView1).BeginInit();
             groupBox1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)numericUpDown1).BeginInit();
             tabPage2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridView2).BeginInit();
             groupBox2.SuspendLayout();
@@ -181,9 +175,9 @@
             // 
             dataGridView1.BackgroundColor = Color.OldLace;
             dataGridView1.Dock = DockStyle.Fill;
-            dataGridView1.Location = new Point(10, 145);
+            dataGridView1.Location = new Point(10, 160);
             dataGridView1.Name = "dataGridView1";
-            dataGridView1.Size = new Size(1876, 686);
+            dataGridView1.Size = new Size(1876, 671);
             dataGridView1.TabIndex = 0;
             dataGridView1.CellContentClick += dataGridView1_CellContentClick;
             // 
@@ -193,8 +187,6 @@
             groupBox1.BackgroundImageLayout = ImageLayout.Stretch;
             groupBox1.Controls.Add(button2);
             groupBox1.Controls.Add(button1);
-            groupBox1.Controls.Add(numericUpDown1);
-            groupBox1.Controls.Add(label5);
             groupBox1.Controls.Add(comboBox2);
             groupBox1.Controls.Add(label4);
             groupBox1.Controls.Add(comboBox1);
@@ -202,10 +194,10 @@
             groupBox1.Controls.Add(textBox1);
             groupBox1.Controls.Add(label2);
             groupBox1.Dock = DockStyle.Top;
-            groupBox1.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            groupBox1.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             groupBox1.Location = new Point(10, 10);
             groupBox1.Name = "groupBox1";
-            groupBox1.Size = new Size(1876, 135);
+            groupBox1.Size = new Size(1876, 150);
             groupBox1.TabIndex = 1;
             groupBox1.TabStop = false;
             groupBox1.Text = "Create Dispatch Allocation";
@@ -213,10 +205,10 @@
             // button2
             // 
             button2.FlatStyle = FlatStyle.Flat;
-            button2.Font = new Font("Segoe UI", 10F);
-            button2.Location = new Point(1280, 82);
+            button2.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            button2.Location = new Point(1290, 92);
             button2.Name = "button2";
-            button2.Size = new Size(110, 38);
+            button2.Size = new Size(125, 40);
             button2.TabIndex = 0;
             button2.Text = "Clear";
             // 
@@ -224,90 +216,70 @@
             // 
             button1.BackColor = Color.FromArgb(46, 125, 50);
             button1.FlatStyle = FlatStyle.Flat;
-            button1.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button1.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             button1.ForeColor = Color.White;
-            button1.Location = new Point(1120, 82);
+            button1.Location = new Point(1110, 92);
             button1.Name = "button1";
-            button1.Size = new Size(150, 38);
+            button1.Size = new Size(165, 40);
             button1.TabIndex = 1;
             button1.Text = "Allocate Dispatch";
             button1.UseVisualStyleBackColor = false;
             button1.Click += button1_Click_1;
             // 
-            // numericUpDown1
-            // 
-            numericUpDown1.DecimalPlaces = 2;
-            numericUpDown1.Font = new Font("Segoe UI", 10F);
-            numericUpDown1.Location = new Point(1250, 39);
-            numericUpDown1.Maximum = new decimal(new int[] { 10000, 0, 0, 0 });
-            numericUpDown1.Name = "numericUpDown1";
-            numericUpDown1.Size = new Size(140, 25);
-            numericUpDown1.TabIndex = 2;
-            // 
-            // label5
-            // 
-            label5.AutoSize = true;
-            label5.Font = new Font("Segoe UI", 10F);
-            label5.Location = new Point(1160, 42);
-            label5.Name = "label5";
-            label5.Size = new Size(82, 19);
-            label5.TabIndex = 3;
-            label5.Text = "Weight (kg):";
-            // 
             // comboBox2
             // 
             comboBox2.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox2.Font = new Font("Segoe UI", 10F);
-            comboBox2.Location = new Point(830, 39);
+            comboBox2.Font = new Font("Segoe UI", 13F);
+            comboBox2.Location = new Point(1025, 38);
             comboBox2.Name = "comboBox2";
-            comboBox2.Size = new Size(310, 25);
+            comboBox2.Size = new Size(390, 37);
             comboBox2.TabIndex = 4;
             // 
             // label4
             // 
             label4.AutoSize = true;
-            label4.Font = new Font("Segoe UI", 10F);
-            label4.Location = new Point(715, 42);
+            label4.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            label4.Location = new Point(875, 42);
             label4.Name = "label4";
-            label4.Size = new Size(110, 19);
+            label4.Size = new Size(144, 24);
             label4.TabIndex = 5;
             label4.Text = "Approved Batch:";
             // 
             // comboBox1
             // 
             comboBox1.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox1.Font = new Font("Segoe UI", 10F);
-            comboBox1.Location = new Point(375, 39);
+            comboBox1.Font = new Font("Segoe UI", 13F);
+            comboBox1.Location = new Point(465, 38);
             comboBox1.Name = "comboBox1";
-            comboBox1.Size = new Size(320, 25);
+            comboBox1.Size = new Size(390, 37);
             comboBox1.TabIndex = 6;
             // 
             // label3
             // 
             label3.AutoSize = true;
-            label3.Font = new Font("Segoe UI", 10F);
-            label3.Location = new Point(255, 42);
+            label3.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            label3.Location = new Point(310, 42);
             label3.Name = "label3";
-            label3.Size = new Size(113, 19);
+            label3.Size = new Size(149, 24);
             label3.TabIndex = 7;
             label3.Text = "Vendor Preorder:";
             // 
             // textBox1
             // 
-            textBox1.Font = new Font("Segoe UI", 10F);
-            textBox1.Location = new Point(115, 39);
+            textBox1.Font = new Font("Segoe UI", 12F);
+            textBox1.Location = new Point(155, 40);
             textBox1.Name = "textBox1";
             textBox1.ReadOnly = true;
-            textBox1.Size = new Size(120, 25);
+            textBox1.Size = new Size(135, 29);
             textBox1.TabIndex = 8;
             // 
             // label2
             // 
             label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 10F);
+            label2.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label2.Location = new Point(20, 42);
             label2.Name = "label2";
-            label2.Size = new Size(90, 19);
+            label2.Size = new Size(128, 24);
             label2.TabIndex = 9;
             label2.Text = "Allocation ID:";
             // 
@@ -327,9 +299,9 @@
             // 
             dataGridView2.BackgroundColor = Color.White;
             dataGridView2.Dock = DockStyle.Fill;
-            dataGridView2.Location = new Point(10, 145);
+            dataGridView2.Location = new Point(10, 160);
             dataGridView2.Name = "dataGridView2";
-            dataGridView2.Size = new Size(1876, 686);
+            dataGridView2.Size = new Size(1876, 671);
             dataGridView2.TabIndex = 0;
             // 
             // groupBox2
@@ -345,10 +317,10 @@
             groupBox2.Controls.Add(textBox2);
             groupBox2.Controls.Add(label6);
             groupBox2.Dock = DockStyle.Top;
-            groupBox2.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            groupBox2.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
             groupBox2.Location = new Point(10, 10);
             groupBox2.Name = "groupBox2";
-            groupBox2.Size = new Size(1876, 135);
+            groupBox2.Size = new Size(1876, 150);
             groupBox2.TabIndex = 1;
             groupBox2.TabStop = false;
             groupBox2.Text = "Inspect Harvest Batch";
@@ -357,11 +329,11 @@
             // 
             button4.BackColor = Color.FromArgb(198, 40, 40);
             button4.FlatStyle = FlatStyle.Flat;
-            button4.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button4.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             button4.ForeColor = Color.White;
-            button4.Location = new Point(1155, 82);
+            button4.Location = new Point(1425, 92);
             button4.Name = "button4";
-            button4.Size = new Size(120, 38);
+            button4.Size = new Size(140, 40);
             button4.TabIndex = 0;
             button4.Text = "Reject Batch";
             button4.UseVisualStyleBackColor = false;
@@ -370,11 +342,11 @@
             // 
             button3.BackColor = Color.FromArgb(46, 125, 50);
             button3.FlatStyle = FlatStyle.Flat;
-            button3.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button3.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             button3.ForeColor = Color.White;
-            button3.Location = new Point(1015, 82);
+            button3.Location = new Point(1270, 92);
             button3.Name = "button3";
-            button3.Size = new Size(130, 38);
+            button3.Size = new Size(145, 40);
             button3.TabIndex = 1;
             button3.Text = "Approve Batch";
             button3.UseVisualStyleBackColor = false;
@@ -382,78 +354,78 @@
             // comboBox4
             // 
             comboBox4.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox4.Font = new Font("Segoe UI", 10F);
+            comboBox4.Font = new Font("Segoe UI", 13F);
             comboBox4.Items.AddRange(new object[] { "Grade A", "Grade B", "Grade C", "Rejected" });
-            comboBox4.Location = new Point(1115, 39);
+            comboBox4.Location = new Point(1365, 38);
             comboBox4.Name = "comboBox4";
-            comboBox4.Size = new Size(160, 25);
+            comboBox4.Size = new Size(200, 37);
             comboBox4.TabIndex = 2;
             // 
             // label9
             // 
             label9.AutoSize = true;
-            label9.Font = new Font("Segoe UI", 10F);
-            label9.Location = new Point(1000, 42);
+            label9.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            label9.Location = new Point(1210, 42);
             label9.Name = "label9";
-            label9.Size = new Size(108, 19);
+            label9.Size = new Size(148, 24);
             label9.TabIndex = 3;
             label9.Text = "Assigned Grade:";
             // 
             // numericUpDown2
             // 
-            numericUpDown2.Font = new Font("Segoe UI", 10F);
-            numericUpDown2.Location = new Point(890, 39);
+            numericUpDown2.Font = new Font("Segoe UI", 12F);
+            numericUpDown2.Location = new Point(1095, 40);
             numericUpDown2.Minimum = new decimal(new int[] { 1, 0, 0, 0 });
             numericUpDown2.Name = "numericUpDown2";
-            numericUpDown2.Size = new Size(90, 25);
+            numericUpDown2.Size = new Size(95, 29);
             numericUpDown2.TabIndex = 4;
             numericUpDown2.Value = new decimal(new int[] { 90, 0, 0, 0 });
             // 
             // label8
             // 
             label8.AutoSize = true;
-            label8.Font = new Font("Segoe UI", 10F);
-            label8.Location = new Point(750, 42);
+            label8.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            label8.Location = new Point(905, 42);
             label8.Name = "label8";
-            label8.Size = new Size(135, 19);
+            label8.Size = new Size(182, 24);
             label8.TabIndex = 5;
             label8.Text = "Visual Score (1-100):";
             // 
             // comboBox3
             // 
             comboBox3.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboBox3.Font = new Font("Segoe UI", 10F);
-            comboBox3.Location = new Point(390, 39);
+            comboBox3.Font = new Font("Segoe UI", 13F);
+            comboBox3.Location = new Point(485, 38);
             comboBox3.Name = "comboBox3";
-            comboBox3.Size = new Size(340, 25);
+            comboBox3.Size = new Size(400, 37);
             comboBox3.TabIndex = 6;
             // 
             // label7
             // 
             label7.AutoSize = true;
-            label7.Font = new Font("Segoe UI", 10F);
-            label7.Location = new Point(260, 42);
+            label7.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            label7.Location = new Point(315, 42);
             label7.Name = "label7";
-            label7.Size = new Size(124, 19);
+            label7.Size = new Size(163, 24);
             label7.TabIndex = 7;
             label7.Text = "Pending Inventory:";
             // 
             // textBox2
             // 
-            textBox2.Font = new Font("Segoe UI", 10F);
-            textBox2.Location = new Point(120, 39);
+            textBox2.Font = new Font("Segoe UI", 12F);
+            textBox2.Location = new Point(160, 40);
             textBox2.Name = "textBox2";
             textBox2.ReadOnly = true;
-            textBox2.Size = new Size(120, 25);
+            textBox2.Size = new Size(135, 29);
             textBox2.TabIndex = 8;
             // 
             // label6
             // 
             label6.AutoSize = true;
-            label6.Font = new Font("Segoe UI", 10F);
+            label6.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label6.Location = new Point(20, 42);
             label6.Name = "label6";
-            label6.Size = new Size(93, 19);
+            label6.Size = new Size(132, 24);
             label6.TabIndex = 9;
             label6.Text = "Inspection ID:";
             // 
@@ -589,7 +561,6 @@
             ((System.ComponentModel.ISupportInitialize)dataGridView1).EndInit();
             groupBox1.ResumeLayout(false);
             groupBox1.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)numericUpDown1).EndInit();
             tabPage2.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)dataGridView2).EndInit();
             groupBox2.ResumeLayout(false);

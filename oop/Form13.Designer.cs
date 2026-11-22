@@ -161,9 +161,9 @@
             label4.ForeColor = Color.FromArgb(25, 50, 22);
             label4.Location = new Point(45, 115);
             label4.Name = "label4";
-            label4.Size = new Size(126, 25);
+            label4.Size = new Size(42, 25);
             label4.TabIndex = 1;
-            label4.Text = "Leafy Greens";
+            label4.Text = "All";
             // 
             // label5
             // 
@@ -173,9 +173,9 @@
             label5.ForeColor = Color.FromArgb(25, 50, 22);
             label5.Location = new Point(500, 115);
             label5.Name = "label5";
-            label5.Size = new Size(351, 25);
+            label5.Size = new Size(124, 25);
             label5.TabIndex = 2;
-            label5.Text = "Fruit-Vegetables, Roots and Aromatics";
+            label5.Text = "Perishables";
             label5.Click += label5_Click;
             // 
             // label6
@@ -186,9 +186,9 @@
             label6.ForeColor = Color.FromArgb(25, 50, 22);
             label6.Location = new Point(1080, 115);
             label6.Name = "label6";
-            label6.Size = new Size(144, 25);
+            label6.Size = new Size(124, 25);
             label6.TabIndex = 3;
-            label6.Text = "Pods & Legumes";
+            label6.Text = "Root Crops";
             // 
             // label7
             // 
@@ -198,9 +198,9 @@
             label7.ForeColor = Color.FromArgb(25, 50, 22);
             label7.Location = new Point(1530, 115);
             label7.Name = "label7";
-            label7.Size = new Size(170, 25);
+            label7.Size = new Size(82, 25);
             label7.TabIndex = 4;
-            label7.Text = "Gourds & Squashes";
+            label7.Text = "Grains";
             // 
             // flowLayoutPanel1
             // 

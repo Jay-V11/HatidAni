@@ -1,4 +1,5 @@
-﻿using System;
+﻿// ================= FILE: Form13.cs =================
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -12,152 +13,197 @@ namespace HatidAni
     {
         public class CropItem
         {
-            public string Name { get; set; }
-            public string Category { get; set; }
+            public string BatchID { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Category { get; set; } = string.Empty;
+            public string QualityGrade { get; set; } = string.Empty;
             public decimal PricePerKg { get; set; }
+            public int AvailableKg { get; set; }
+            public int RemainingDays { get; set; }
             public int QuantityKg { get; set; }
         }
 
         private List<CropItem> _catalog = new List<CropItem>();
+        private string _activeCategoryFilter = "All";
 
         public ShopForm()
         {
             InitializeComponent();
-            InitializeCatalogData();
+            LoadApprovedInventoryCatalog();
+            ConfigureTopLabels();
         }
 
         private Vendor GetActiveVendor()
         {
-            return AppDatabase.CurrentUser as Vendor
-                ?? AppDatabase.Vendors.OfType<Vendor>().FirstOrDefault(v => v.IsActiveMember)
-                ?? new Vendor { UserID = "V-GUEST", Name = "Guest Vendor", MarketLocation = "Metro Manila", ContactNo = "09000000000" };
+            if (AppDatabase.CurrentUser is Vendor v) return v;
+            var fallback = AppDatabase.Vendors.First();
+            AppDatabase.CurrentUser = fallback;
+            return fallback;
         }
 
         private void ShopForm_Load(object sender, EventArgs e)
         {
-            var vendor = GetActiveVendor();
-            label8.Text = vendor.GetRoleTitle().ToUpper();
-            label9.Text = vendor.Name.ToUpper();
+            Vendor vendor = GetActiveVendor();
+            label8.Text = $"@{vendor.Username}";
+            label9.Text = vendor.Name.ToUpperInvariant();
+
+            // Revision #26: Add Purchase History button directly on Vendor Shop view
+            if (!this.Controls.ContainsKey("btnPurchaseHistory"))
+            {
+                Button btnHistory = new Button
+                {
+                    Name = "btnPurchaseHistory",
+                    Text = "Purchase History",
+                    Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                    Size = new Size(145, 34),
+                    Location = new Point(Math.Max(12, button3.Left - 155), button3.Top),
+                    BackColor = Color.FromArgb(38, 70, 49),
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat,
+                    Cursor = Cursors.Hand
+                };
+                btnHistory.FlatAppearance.BorderSize = 0;
+                btnHistory.Click += (s, args) =>
+                {
+                    DeliveryTrackerForm tracker = new DeliveryTrackerForm();
+                    tracker.Show();
+                    this.Hide();
+                };
+                button3.Parent?.Controls.Add(btnHistory);
+                btnHistory.BringToFront();
+            }
+
             RenderScrollableCards();
+            UpdateTopLabels();
         }
 
-        private void InitializeCatalogData()
+        private void ConfigureTopLabels()
         {
-            _catalog = new List<CropItem>
-            {
+            label4.Cursor = Cursors.Hand;
+            label5.Cursor = Cursors.Hand;
+            label6.Cursor = Cursors.Hand;
+            label7.Cursor = Cursors.Hand;
 
-                new CropItem { Name = "Water Spinach (Kangkong)", Category = "Leafy Greens", PricePerKg = 45.00m },
-                new CropItem { Name = "Sweet Kamote Leaves (Kamotetops)", Category = "Leafy Greens", PricePerKg = 40.00m },
-                new CropItem { Name = "Eggplant (Talong)", Category = "Fruit-Vegetables", PricePerKg = 75.00m },
-                new CropItem { Name = "Tomato (Kamatis)", Category = "Fruit-Vegetables", PricePerKg = 80.00m },
-                new CropItem { Name = "Yard-Long Beans (Sitaw)", Category = "Pods & Legumes", PricePerKg = 70.00m },
-                new CropItem { Name = "Lima Bean (Patani)", Category = "Pods & Legumes", PricePerKg = 95.00m },
-                new CropItem { Name = "Squash (Kalabasa)", Category = "Gourds & Squashes", PricePerKg = 50.00m },
-                new CropItem { Name = "Cucumber (Pipino)", Category = "Gourds & Squashes", PricePerKg = 60.00m },
+            label4.Click += (s, e) => SetCategoryFilter("All");
+            label5.Click += (s, e) => SetCategoryFilter("Perishables");
+            label6.Click += (s, e) => SetCategoryFilter("Root Crops");
+            label7.Click += (s, e) => SetCategoryFilter("Grains");
 
-
-                new CropItem { Name = "Moringa (Malunggay)", Category = "Leafy Greens", PricePerKg = 55.00m },
-                new CropItem { Name = "Jute Mallow (Saluyot)", Category = "Leafy Greens", PricePerKg = 50.00m },
-                new CropItem { Name = "Onions (Sibuyas)", Category = "Fruit-Vegetables", PricePerKg = 120.00m },
-                new CropItem { Name = "Garlic (Bawang)", Category = "Fruit-Vegetables", PricePerKg = 140.00m },
-                new CropItem { Name = "Lady's Finger (Okra)", Category = "Pods & Legumes", PricePerKg = 65.00m },
-                new CropItem { Name = "Mung Beans (Monggo)", Category = "Pods & Legumes", PricePerKg = 90.00m },
-                new CropItem { Name = "Bitter Melon (Ampalaya)", Category = "Gourds & Squashes", PricePerKg = 85.00m },
-                new CropItem { Name = "Loofah (Patola)", Category = "Gourds & Squashes", PricePerKg = 65.00m },
-
-
-                new CropItem { Name = "Chinese Cabbage (Pechay)", Category = "Leafy Greens", PricePerKg = 60.00m },
-                new CropItem { Name = "Leaf Mustard (Mustasa)", Category = "Leafy Greens", PricePerKg = 55.00m },
-                new CropItem { Name = "Sweet Potato (Kamote)", Category = "Fruit-Vegetables", PricePerKg = 50.00m },
-                new CropItem { Name = "Ginger (Luya)", Category = "Fruit-Vegetables", PricePerKg = 110.00m },
-                new CropItem { Name = "Winged Bean (Sigarilyas)", Category = "Pods & Legumes", PricePerKg = 75.00m },
-                new CropItem { Name = "Snap Beans (Baguio Beans)", Category = "Pods & Legumes", PricePerKg = 85.00m },
-                new CropItem { Name = "Chayote (Sayote)", Category = "Gourds & Squashes", PricePerKg = 45.00m },
-                new CropItem { Name = "Winter Melon (Kundol)", Category = "Gourds & Squashes", PricePerKg = 55.00m },
-
-
-                new CropItem { Name = "Malabar Spinach (Alugbati)", Category = "Leafy Greens", PricePerKg = 50.00m },
-                new CropItem { Name = "Lettuce (Letsugas)", Category = "Leafy Greens", PricePerKg = 95.00m },
-                new CropItem { Name = "Radish (Labanos)", Category = "Fruit-Vegetables", PricePerKg = 65.00m },
-                new CropItem { Name = "Carrots (Karot)", Category = "Fruit-Vegetables", PricePerKg = 85.00m },
-                new CropItem { Name = "Hyacinth Bean (Bataw)", Category = "Pods & Legumes", PricePerKg = 70.00m },
-                new CropItem { Name = "Snow Peas (Sitsaro)", Category = "Pods & Legumes", PricePerKg = 130.00m },
-                new CropItem { Name = "Bottle Gourd (Upo)", Category = "Gourds & Squashes", PricePerKg = 50.00m },
-                new CropItem { Name = "Zucchini", Category = "Gourds & Squashes", PricePerKg = 90.00m },
-
-                // Row 5
-                new CropItem { Name = "Spinach (Espinaka)", Category = "Leafy Greens", PricePerKg = 80.00m },
-                new CropItem { Name = "Cabbage (Repolyo)", Category = "Leafy Greens", PricePerKg = 65.00m },
-                new CropItem { Name = "Bell Pepper (Siling Pula)", Category = "Fruit-Vegetables", PricePerKg = 150.00m },
-                new CropItem { Name = "Chili Pepper (Siling Labuyo)", Category = "Fruit-Vegetables", PricePerKg = 180.00m },
-                new CropItem { Name = "Pigeon Pea (Kadyos)", Category = "Pods & Legumes", PricePerKg = 95.00m },
-                new CropItem { Name = "Soybeans (Utaw)", Category = "Pods & Legumes", PricePerKg = 85.00m },
-                new CropItem { Name = "Spaghetti Squash", Category = "Gourds & Squashes", PricePerKg = 75.00m },
-                new CropItem { Name = "Butternut Squash", Category = "Gourds & Squashes", PricePerKg = 80.00m }
-            };
+            UpdateTopLabels();
         }
 
-        private Image LoadVegetableImage(string fullCropName)
+        private void SetCategoryFilter(string category)
         {
+            _activeCategoryFilter = category;
+            RenderScrollableCards();
+            UpdateTopLabels();
+        }
+
+        private void UpdateTopLabels()
+        {
+            label4.Text = "All";
+            label5.Text = "Perishables";
+            label6.Text = "Root Crops";
+            label7.Text = "Grains";
+            label3.Text = _catalog.Count(c => c.QuantityKg > 0).ToString();
+
+            Font baseFont = new Font("Segoe UI", 14F, FontStyle.Regular);
+            Font activeFont = new Font("Segoe UI", 14F, FontStyle.Bold);
+
+            label4.Font = _activeCategoryFilter == "All" ? activeFont : baseFont;
+            label5.Font = _activeCategoryFilter == "Perishables" ? activeFont : baseFont;
+            label6.Font = _activeCategoryFilter == "Root Crops" ? activeFont : baseFont;
+            label7.Font = _activeCategoryFilter == "Grains" ? activeFont : baseFont;
+
+            label4.ForeColor = _activeCategoryFilter == "All" ? Color.FromArgb(27, 67, 44) : Color.FromArgb(65, 95, 58);
+            label5.ForeColor = _activeCategoryFilter == "Perishables" ? Color.FromArgb(27, 67, 44) : Color.FromArgb(65, 95, 58);
+            label6.ForeColor = _activeCategoryFilter == "Root Crops" ? Color.FromArgb(27, 67, 44) : Color.FromArgb(65, 95, 58);
+            label7.ForeColor = _activeCategoryFilter == "Grains" ? Color.FromArgb(27, 67, 44) : Color.FromArgb(65, 95, 58);
+        }
+
+        private void LoadApprovedInventoryCatalog()
+        {
+            _catalog = AppDatabase.Inventory
+                .Where(b => !b.IsCancelled && AppDatabase.GetBatchQciStatus(b.BatchID) == "Approved" && b.WeightKg > 0 && b.GetRemainingDays() > 0)
+                .Select(b => new CropItem
+                {
+                    BatchID = b.BatchID,
+                    Name = b.Variety,
+                    Category = b.Category,
+                    QualityGrade = AppDatabase.GetBatchGrade(b.BatchID),
+                    PricePerKg = AppDatabase.GetBatchSRP(b.BatchID),
+                    AvailableKg = (int)Math.Floor(b.WeightKg),
+                    RemainingDays = b.GetRemainingDays(),
+                    QuantityKg = 0
+                })
+                .ToList();
+        }
+
+        private Image? LoadVegetableImage(string fullCropName)
+        {
+            string folder = Path.Combine(Application.StartupPath, "Vegetables");
+            if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+
+            string englishName = fullCropName.Split('(')[0].Trim();
+            string tagalogName = "";
+            if (fullCropName.Contains("(") && fullCropName.Contains(")"))
             {
-                string folder = Path.Combine(Application.StartupPath, "Vegetables");
-                if (!Directory.Exists(folder)) Directory.CreateDirectory(folder);
+                int start = fullCropName.IndexOf('(') + 1;
+                int length = fullCropName.IndexOf(')') - start;
+                tagalogName = fullCropName.Substring(start, length).Trim();
+            }
 
+            string[] searchNames = { englishName, tagalogName, fullCropName };
+            string[] extensions = { ".png", ".jpg", ".jpeg" };
 
-                string englishName = fullCropName.Split('(')[0].Trim();
-                string tagalogName = "";
-                if (fullCropName.Contains("(") && fullCropName.Contains(")"))
+            foreach (string name in searchNames)
+            {
+                if (string.IsNullOrEmpty(name)) continue;
+                foreach (string ext in extensions)
                 {
-                    int start = fullCropName.IndexOf('(') + 1;
-                    int length = fullCropName.IndexOf(')') - start;
-                    tagalogName = fullCropName.Substring(start, length).Trim();
-                }
-
-                string[] searchNames = { englishName, tagalogName, fullCropName };
-                string[] extensions = { ".png", ".jpg", ".jpeg" };
-
-                foreach (string name in searchNames)
-                {
-                    if (string.IsNullOrEmpty(name)) continue;
-                    foreach (string ext in extensions)
+                    string filePath = Path.Combine(folder, name + ext);
+                    if (File.Exists(filePath))
                     {
-                        string filePath = Path.Combine(folder, name + ext);
-                        if (File.Exists(filePath))
+                        byte[] bytes = File.ReadAllBytes(filePath);
+                        using (MemoryStream ms = new MemoryStream(bytes))
                         {
-                            byte[] bytes = File.ReadAllBytes(filePath);
-                            using (MemoryStream ms = new MemoryStream(bytes))
-                            {
-                                return Image.FromStream(ms);
-                            }
+                            return Image.FromStream(ms);
                         }
                     }
                 }
-                return null;
             }
+            return null;
         }
 
         private void RenderScrollableCards()
         {
             flowLayoutPanel1.SuspendLayout();
             flowLayoutPanel1.Controls.Clear();
-
             flowLayoutPanel1.MouseEnter += (s, e) => flowLayoutPanel1.Focus();
 
-            foreach (var item in _catalog)
+            string[] categoryOrder = { "Perishables", "Root Crops", "Grains" };
+            var itemsToRender = _catalog
+                .Where(c => _activeCategoryFilter == "All" ||
+                            c.Category.Equals(_activeCategoryFilter, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(c => Array.IndexOf(categoryOrder, c.Category) >= 0
+                    ? Array.IndexOf(categoryOrder, c.Category)
+                    : int.MaxValue);
+
+            foreach (var item in itemsToRender)
             {
-                Image vegImg = LoadVegetableImage(item.Name);
+                Image? vegImg = LoadVegetableImage(item.Name);
 
                 Panel card = new Panel
                 {
-                    Width = 212,
-                    Height = 198,
+                    Width = 220,
+                    Height = 224,
                     BackColor = Color.FromArgb(248, 255, 255, 255),
                     Margin = new Padding(6)
                 };
 
                 PictureBox picVeg = new PictureBox
                 {
-                    Size = new Size(176, 94),
+                    Size = new Size(184, 86),
                     Location = new Point(18, 8),
                     BackColor = vegImg == null ? Color.FromArgb(242, 247, 238) : Color.White,
                     SizeMode = PictureBoxSizeMode.Zoom,
@@ -166,21 +212,32 @@ namespace HatidAni
 
                 Label lblName = new Label
                 {
-                    Text = item.Name,
-                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    Text = $"{item.Name} ({item.QualityGrade})",
+                    Font = new Font("Segoe UI", 8.8F, FontStyle.Bold),
                     ForeColor = Color.FromArgb(30, 45, 28),
-                    Location = new Point(6, 106),
-                    Size = new Size(200, 22),
+                    Location = new Point(6, 98),
+                    Size = new Size(208, 22),
                     TextAlign = ContentAlignment.MiddleCenter
                 };
 
+                // Revision #8: Show Remaining Days on Vendor product cards
                 Label lblPrice = new Label
                 {
-                    Text = $"₱{item.PricePerKg:N2}/kg",
-                    Font = new Font("Segoe UI", 9F, FontStyle.Regular),
+                    Text = $"₱{item.PricePerKg:N2}/kg | {item.RemainingDays} days left",
+                    Font = new Font("Segoe UI", 8.5F, FontStyle.Regular),
                     ForeColor = Color.FromArgb(65, 95, 58),
-                    Location = new Point(6, 128),
-                    Size = new Size(200, 20),
+                    Location = new Point(6, 122),
+                    Size = new Size(208, 20),
+                    TextAlign = ContentAlignment.MiddleCenter
+                };
+
+                Label lblStock = new Label
+                {
+                    Text = $"Available: {item.AvailableKg} kg",
+                    Font = new Font("Segoe UI", 8F, FontStyle.Italic),
+                    ForeColor = Color.DimGray,
+                    Location = new Point(6, 142),
+                    Size = new Size(208, 18),
                     TextAlign = ContentAlignment.MiddleCenter
                 };
 
@@ -189,7 +246,7 @@ namespace HatidAni
                     Text = item.QuantityKg.ToString(),
                     Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                     ForeColor = Color.Black,
-                    Location = new Point(81, 156),
+                    Location = new Point(85, 172),
                     Size = new Size(50, 28),
                     TextAlign = ContentAlignment.MiddleCenter
                 };
@@ -199,7 +256,7 @@ namespace HatidAni
                     Text = "+",
                     Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                     Size = new Size(34, 28),
-                    Location = new Point(34, 156),
+                    Location = new Point(38, 172),
                     BackColor = Color.FromArgb(230, 242, 222),
                     ForeColor = Color.FromArgb(33, 66, 30),
                     FlatStyle = FlatStyle.Flat,
@@ -209,10 +266,10 @@ namespace HatidAni
 
                 Button btnMinus = new Button
                 {
-                    Text = "−",
+                    Text = "-",
                     Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                     Size = new Size(34, 28),
-                    Location = new Point(144, 156),
+                    Location = new Point(148, 172),
                     BackColor = Color.FromArgb(245, 245, 245),
                     ForeColor = Color.FromArgb(80, 80, 80),
                     FlatStyle = FlatStyle.Flat,
@@ -222,9 +279,17 @@ namespace HatidAni
 
                 btnPlus.Click += (s, e) =>
                 {
-                    item.QuantityKg++;
-                    lblQty.Text = item.QuantityKg.ToString();
-                    UpdateCartBadge();
+                    if (item.QuantityKg < item.AvailableKg)
+                    {
+                        item.QuantityKg++;
+                        lblQty.Text = item.QuantityKg.ToString();
+                        UpdateCartBadge();
+                    }
+                    else
+                    {
+                        MessageBox.Show($"Maximum available stock for {item.Name} is {item.AvailableKg} kg.",
+                            "Stock Limit", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
                 };
 
                 btnMinus.Click += (s, e) =>
@@ -240,6 +305,7 @@ namespace HatidAni
                 card.Controls.Add(picVeg);
                 card.Controls.Add(lblName);
                 card.Controls.Add(lblPrice);
+                card.Controls.Add(lblStock);
                 card.Controls.Add(btnPlus);
                 card.Controls.Add(lblQty);
                 card.Controls.Add(btnMinus);
@@ -265,24 +331,16 @@ namespace HatidAni
         private void button3_Click(object sender, EventArgs e)
         {
             var selectedItems = _catalog.Where(c => c.QuantityKg > 0).ToList();
+            if (selectedItems.Count == 0)
+            {
+                MessageBox.Show("Please add at least 1 kg of produce to your cart before checking out.",
+                    "Empty Cart", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             CheckoutForm checkout = new CheckoutForm(selectedItems);
             checkout.Show();
             this.Hide();
-        }
-
-        private void label5_Click(object sender, EventArgs e)
-        {
-
-        }
-
-        private void flowLayoutPanel1_Paint(object sender, PaintEventArgs e)
-        {
-
-        }
-
-        private void pictureBox3_Click(object sender, EventArgs e)
-        {
-
         }
 
         private void button4_Click(object sender, EventArgs e)
@@ -290,8 +348,10 @@ namespace HatidAni
             VendorProfileForm vendorprofile = new VendorProfileForm();
             vendorprofile.Show();
             this.Hide();
-            
-              
-            }
         }
+
+        private void label5_Click(object sender, EventArgs e) { }
+        private void flowLayoutPanel1_Paint(object sender, PaintEventArgs e) { }
+        private void pictureBox3_Click(object sender, EventArgs e) { }
     }
+}

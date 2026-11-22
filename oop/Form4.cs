@@ -1,18 +1,67 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 
 namespace WinFormsApp1
 {
     public partial class Form4 : Form
     {
+        private readonly CoopRepository _repository = new CoopRepository();
+
         public Form4()
         {
             InitializeComponent();
+        }
+
+        private void Form4_Load(object sender, EventArgs e)
+        {
+            textBox2.UseSystemPasswordChar = true;
+
+            foreach (Control c in this.Controls)
+            {
+                if (c is Button btn && btn.Text.Contains("Create", StringComparison.OrdinalIgnoreCase))
+                {
+                    btn.Visible = false;
+                }
+            }
+        }
+
+        private void button1_Click(object sender, EventArgs e)
+        {
+            string username = textBox1.Text.Trim();
+            string password = textBox2.Text;
+
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+            {
+                MessageBox.Show("Please enter your Admin Username and Password.", "Missing Credentials",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            UserAccount? user = AppDatabase.Authenticate(username, password, UserRole.Admin);
+            if (user == null)
+            {
+                MessageBox.Show("Invalid Admin Username or Password.", "Login Failed",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                textBox2.Clear();
+                textBox2.Focus();
+                return;
+            }
+
+            user.RecordLogin();
+            _repository.RemoveInactiveMembers();
+            AppDatabase.CurrentUser = user;
+
+            if (user.MustChangePassword)
+            {
+                Form21 resetForm = new Form21(user);
+                resetForm.Show();
+                this.Hide();
+                return;
+            }
+
+            Form12 adminDashboard = new Form12();
+            adminDashboard.Show();
+            this.Hide();
         }
 
         private void button2_Click(object sender, EventArgs e)
@@ -22,61 +71,37 @@ namespace WinFormsApp1
             this.Hide();
         }
 
+        private void button3_Click(object sender, EventArgs e)
+        {
+            MessageBox.Show("Admin account creation is disabled.", "Access Restricted",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        private void button4_Click(object sender, EventArgs e)
+        {
+            Form10 forgotForm = new Form10(UserRole.Admin);
+            forgotForm.Show();
+            this.Hide();
+        }
+
         private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Form10 forgotadminForm = new Form10();
-            forgotadminForm.Show();
+            Form10 forgotForm = new Form10(UserRole.Admin);
+            forgotForm.Show();
             this.Hide();
         }
 
-        private void linkLabel2_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void linkLabel1_LinkClicked_1(object sender, LinkLabelLinkClickedEventArgs e)
         {
-            Form7 createadminForm = new Form7();
-            createadminForm.Show();
-            this.Hide();
+            linkLabel1_LinkClicked(sender, e);
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
-            string inputID = textBox1.Text.Trim();
-            string inputPass = textBox2.Text;
-
-            if (string.IsNullOrEmpty(inputID) || string.IsNullOrEmpty(inputPass))
-            {
-                MessageBox.Show("Please enter both Admin ID and Password.", "Input Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            var account = AppDatabase.Admins.FirstOrDefault(a => a.UserID.Equals(inputID, StringComparison.OrdinalIgnoreCase));
-
-            if (account == null)
-            {
-                MessageBox.Show("Admin ID not found.", "Login Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            if (account.Password != inputPass)
-            {
-                MessageBox.Show("Incorrect Admin password! Please try again.", "Incorrect Password", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                textBox2.Clear();
-                textBox2.Focus();
-                return;
-            }
-
-            MessageBox.Show($"Access Granted. Welcome, {account.Name}!", "Admin Login Successful", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Form12 admindashboardForm = new Form12();
-            admindashboardForm.Show();
-            this.Hide();
+            bool show = sender is System.Windows.Forms.CheckBox cb && cb.Checked;
+            textBox2.UseSystemPasswordChar = !show;
         }
 
-        private void textBox1_TextChanged(object sender, EventArgs e)
-        {
-
-        }
-
-        private void Form4_Load(object sender, EventArgs e)
-        {
-            textBox2.UseSystemPasswordChar = true;
-        }
+        private void textBox1_TextChanged(object sender, EventArgs e) { }
     }
 }

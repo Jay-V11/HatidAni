@@ -1,13 +1,11 @@
-﻿using System;
+﻿// ================= FILE: CoopBackend.cs =================
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 
 namespace WinFormsApp1
 {
-    // =========================================================================
-    // 1. BOUNDARY BASE CLASS (UML <<abstract>> BaseTransactionForm)
-    // =========================================================================
     public class BaseTransactionForm : Form
     {
         public virtual void ProcessSubmit()
@@ -15,16 +13,8 @@ namespace WinFormsApp1
         }
     }
 
-    // =========================================================================
-    // 2. DATA ACCESS LAYER (UML <<control>> CoopRepository)
-    // =========================================================================
     public class CoopRepository
     {
-        private string connectionString = "Server=localhost;Database=PROJECT;Uid=root;Pwd=;";
-        private string connectionState = "InMemoryMockActive";
-
-        public string ConnectionState => connectionState;
-
         public bool SaveProduceBatch(ProduceBatch batch)
         {
             if (batch == null) return false;
@@ -53,42 +43,40 @@ namespace WinFormsApp1
             return true;
         }
 
-        public void UpdateCredit(string vendorId, decimal amountDelta)
+        public int RemoveInactiveMembers(int maxInactiveDays = 90)
         {
-            var vendor = AppDatabase.Vendors.OfType<Vendor>()
-                .FirstOrDefault(v => v.VendorId.Equals(vendorId, StringComparison.OrdinalIgnoreCase));
+            foreach (var f in AppDatabase.Farmers) f.CheckInactivity(maxInactiveDays);
+            foreach (var v in AppDatabase.Vendors) v.CheckInactivity(maxInactiveDays);
 
-            vendor?.UpdateCreditBalance(amountDelta);
-        }
-
-        // PURGE RULE: Removes all inactive members and cleans up pending dependent records
-        public int RemoveInactiveMembers()
-        {
-            var inactiveFarmerIds = AppDatabase.Farmers
+            var inactiveFarmers = AppDatabase.Farmers
                 .Where(f => !f.IsActiveMember)
-                .Select(f => f.UserID)
+                .Select(f => f.Username)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var inactiveVendorIds = AppDatabase.Vendors
+            var inactiveVendors = AppDatabase.Vendors
                 .Where(v => !v.IsActiveMember)
-                .Select(v => v.UserID)
+                .Select(v => v.Username)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             int removedCount = AppDatabase.Farmers.RemoveAll(f => !f.IsActiveMember)
                              + AppDatabase.Vendors.RemoveAll(v => !v.IsActiveMember);
 
-            if (inactiveFarmerIds.Count > 0)
+            if (inactiveFarmers.Count > 0)
             {
-                AppDatabase.Inventory.RemoveAll(b =>
-                    inactiveFarmerIds.Contains(b.FarmerId) && b.QciStatus == "Pending");
+                foreach (var batch in AppDatabase.Inventory.Where(b =>
+                    inactiveFarmers.Contains(b.FarmerUsername) &&
+                    AppDatabase.GetBatchQciStatus(b.BatchID) == "Pending"))
+                {
+                    batch.CancelBatch("Purged due to farmer account inactivity.");
+                }
             }
 
-            if (inactiveVendorIds.Count > 0)
+            if (inactiveVendors.Count > 0)
             {
                 foreach (var order in AppDatabase.VendorOrders.Where(o =>
-                    inactiveVendorIds.Contains(o.VendorId) && o.OrderStatus == "Pending"))
+                    inactiveVendors.Contains(o.VendorUsername) && o.OrderStatus == "Pending"))
                 {
-                    order.CancelOrder();
+                    order.CancelOrder("Cancelled due to vendor account inactivity.");
                 }
             }
 
@@ -101,9 +89,6 @@ namespace WinFormsApp1
         }
     }
 
-    // =========================================================================
-    // 3. CONTROL LAYER (UML <<control>> QCIController & DispatchMatching)
-    // =========================================================================
     public class QCIController
     {
         private readonly CoopRepository _repository;
@@ -113,11 +98,35 @@ namespace WinFormsApp1
             _repository = repository;
         }
 
-        public QCInspectionRecord ProcessInspection(ProduceBatch batch, string adminId, int visualScore, string selectedGrade, bool isApproved)
+        public QCInspectionRecord ProcessInspection(
+            ProduceBatch batch,
+            string adminUsername,
+            int visualScore,
+            string firmnessCheck,
+            decimal defectSpoilagePercent,
+            bool isApproved,
+            string rejectionReason = "")
         {
-            string finalGrade = isApproved ? selectedGrade : "Rejected";
-            batch.QciStatus = isApproved ? "Approved" : "Rejected";
-            batch.QualityGrade = finalGrade;
+            string evaluatedGrade = AppDatabase.EvaluateQualityGrade(
+                visualScore,
+                firmnessCheck,
+                defectSpoilagePercent,
+                out string evaluationBasis);
+
+            if (!isApproved || evaluatedGrade == "Rejected")
+            {
+                isApproved = false;
+                evaluatedGrade = "Rejected";
+                if (string.IsNullOrWhiteSpace(rejectionReason))
+                {
+                    rejectionReason = $"Failed QCI ({evaluationBasis}).";
+                }
+                batch.CancelBatch(rejectionReason);
+            }
+
+            decimal srp = isApproved
+                ? AppDatabase.ComputeSRPByGrade(batch.Category, evaluatedGrade)
+                : 0m;
 
             _repository.SaveProduceBatch(batch);
 
@@ -125,9 +134,15 @@ namespace WinFormsApp1
             {
                 InspectionId = $"QCI-{(AppDatabase.QCIHistory.Count + 1):D3}",
                 InventoryId = batch.BatchID,
-                AdminId = adminId,
+                AdminUsername = adminUsername,
                 VisualScore = visualScore,
-                AssignedGrade = finalGrade
+                FirmnessCheck = firmnessCheck,
+                DefectSpoilagePercent = Math.Round(defectSpoilagePercent, 1),
+                Status = isApproved ? "Approved" : "Rejected",
+                AssignedGrade = evaluatedGrade,
+                SuggestedRetailPrice = srp,
+                RejectionReason = isApproved ? string.Empty : batch.CancellationReason,
+                InspectedAt = DateTime.Now
             };
 
             AppDatabase.QCIHistory.Add(record);
@@ -139,76 +154,53 @@ namespace WinFormsApp1
     {
         private readonly CoopRepository _repository;
 
-        private string allocationId;
-        private decimal allocatedWeight;
-        private string tradeTier;
-        private decimal daPriceBenchmark;
-
-        public string AllocationId => allocationId;
-        public decimal AllocatedWeight => allocatedWeight;
-        public string TradeTier => tradeTier;
-        public decimal DaPriceBenchmark => daPriceBenchmark;
+        public string AllocationId { get; private set; } = string.Empty;
+        public decimal DaPriceBenchmark { get; private set; }
 
         public DispatchMatching(CoopRepository repository)
         {
             _repository = repository;
         }
 
-        public bool ValidatePrice(decimal unitPrice, string qualityGrade)
-        {
-            if (qualityGrade == "Rejected") return false;
-            return unitPrice > 0;
-        }
-
-        public void CalcMetrics(decimal weightKg, decimal basePricePerKg, string qualityGrade)
-        {
-            allocatedWeight = weightKg;
-            decimal multiplier = qualityGrade == "Grade A" ? 1.10m :
-                                 qualityGrade == "Grade B" ? 1.00m : 0.85m;
-
-            daPriceBenchmark = Math.Round(basePricePerKg * multiplier, 2);
-            tradeTier = weightKg >= 100m ? "Wholesale Tier A" : "Retail Tier B";
-        }
-
-        public bool ProcessDispatch(ProduceBatch batch, VendorPreOrder order, string adminId, decimal requestedAllocateKg)
+        public bool ProcessDispatch(ProduceBatch batch, VendorPreOrder order, string adminUsername)
         {
             if (batch == null || order == null)
                 throw new ArgumentException("Both a Vendor Preorder and an Approved Batch must be selected.");
 
-            if (batch.QciStatus != "Approved")
-                throw new InvalidOperationException("Only QCI-Approved batches can be dispatched.");
+            var qci = AppDatabase.GetLatestQCI(batch.BatchID);
+            if (qci == null || qci.Status != "Approved" || batch.IsCancelled)
+                throw new InvalidOperationException("Only QCI-Approved, active batches can be dispatched.");
 
-            if (requestedAllocateKg <= 0 || requestedAllocateKg > batch.WeightKg)
-                throw new InvalidOperationException($"Cannot allocate {requestedAllocateKg} kg. Available stock: {batch.WeightKg} kg.");
+            if (order.RequestedWeight <= 0 || order.RequestedWeight > batch.WeightKg)
+                throw new InvalidOperationException($"Insufficient batch stock ({batch.WeightKg} kg available for {order.RequestedWeight} kg preorder).");
 
             if (batch.GetRemainingDays() <= 0)
                 throw new InvalidOperationException($"Batch {batch.BatchID} has expired (0 remaining shelf-life days).");
 
-            if (!ValidatePrice(batch.PricePerKg, batch.QualityGrade))
-                throw new InvalidOperationException("Batch failed price/grade validation.");
+            DaPriceBenchmark = qci.SuggestedRetailPrice;
+            batch.WeightKg -= order.RequestedWeight;
 
-            CalcMetrics(requestedAllocateKg, batch.PricePerKg, batch.QualityGrade);
-
-            batch.WeightKg -= allocatedWeight;
+            AllocationId = $"ALC-{(AppDatabase.DispatchHistory.Count + 1):D3}";
+            order.AllocationId = AllocationId;
             order.OrderStatus = "Allocated";
 
-            allocationId = $"ALC-{(AppDatabase.DispatchHistory.Count + 1):D3}";
             var allocation = new DispatchAllocationRecord
             {
-                AllocationId = allocationId,
+                AllocationId = AllocationId,
                 InventoryId = batch.BatchID,
                 OrderId = order.OrderID,
-                AdminId = adminId,
-                AllocatedWeightKg = allocatedWeight
+                AdminUsername = adminUsername,
+                DispatchedAt = DateTime.Now
             };
 
-            decimal totalPayout = Math.Round(allocatedWeight * daPriceBenchmark, 2);
+            decimal totalPayout = Math.Round(order.RequestedWeight * DaPriceBenchmark, 2);
             var payout = new FarmerPayoutLedger
             {
                 PayoutId = $"PAY-{(901 + AppDatabase.PayoutLedgers.Count)}",
-                FarmerId = batch.FarmerId,
+                AllocationId = AllocationId,
+                FarmerUsername = batch.FarmerUsername,
                 FarmerName = batch.FarmerName,
-                PayerUserId = adminId,
+                PayerUsername = adminUsername,
                 OrderId = order.OrderID,
                 TotalAmount = totalPayout,
                 PaymentStatus = "Pending"
@@ -219,139 +211,310 @@ namespace WinFormsApp1
     }
 
     // =========================================================================
-    // 4. CENTRAL IN-MEMORY DATABASE & SESSION STORE
+    // CENTRAL IN-MEMORY DATABASE
     // =========================================================================
     public static class AppDatabase
     {
-        public static UserAccount CurrentUser { get; set; }
+        public static UserAccount? CurrentUser { get; set; }
 
-        public static List<UserAccount> Farmers = new List<UserAccount>
+        public static List<Farmer> Farmers { get; } = new List<Farmer>
         {
             new Farmer
             {
-                UserID = "F-1001",
+                Username = "farmer1",
                 Name = "Jobert Austria",
                 FarmName = "Austria Family Farm",
                 Address = "14 Santiago St. Valenzuela City",
                 ContactNo = "09223513455",
                 Email = "austriajobert@gmail.com",
                 YearsOfBeingAFarmer = 12,
-                Password = "password123",
-                BackupPassword = "backup123"
+                Password = "Password123",
+                BackupPassword = "BK-FARMER1",
+                LastLoginDate = DateTime.Now,
+                IsActiveMember = true
             }
         };
 
-        public static List<UserAccount> Vendors = new List<UserAccount>
+        public static List<Vendor> Vendors { get; } = new List<Vendor>
         {
             new Vendor
             {
-                UserID = "V-1001",
+                Username = "vendor1",
                 Name = "Tobias Panget",
                 StallName = "Toby's Fresh Produce Stall",
                 MarketLocation = "Quezon City Central Market",
                 Address = "Unit 3, 123 Kalayaan Ave, Quezon City",
                 ContactNo = "09175550101",
                 Email = "tobias.panget@gmail.com",
-                Password = "password123",
-                BackupPassword = "backup123"
+                Password = "Password123",
+                BackupPassword = "BK-VENDOR1",
+                LastLoginDate = DateTime.Now,
+                IsActiveMember = true
             }
         };
 
-        public static List<UserAccount> Admins = new List<UserAccount>
+        public static List<Admin> Admins { get; } = new List<Admin>
         {
             new Admin
             {
-                UserID = "Admin01",
+                Username = "admin",
                 Name = "Khabib Nurmagovedov",
                 Department = "System Operations & Logistics",
                 Address = "14, Schlovic Dagestan",
                 ContactNo = "09000000000",
                 Email = "admin@hatidani.com",
-                Password = "adminpassword",
-                BackupPassword = "backupadmin"
+                Password = "AdminPassword123",
+                BackupPassword = "BK-ADMIN01",
+                LastLoginDate = DateTime.Now,
+                IsActiveMember = true
             }
         };
 
-        public static List<ProduceBatch> Inventory = new List<ProduceBatch>
+        public static List<ProduceBatch> Inventory { get; } = new List<ProduceBatch>
         {
-            new PerishableVegetable("INV-101", "F-1001", "Jobert Austria", "Leafy Greens", "Pechay Tagalog", 150m, 45.00m, DateTime.Now.AddDays(-1), 7.5)
+            new PerishableCrop("INV-101", "farmer1", "Jobert Austria", "Chinese Cabbage (Pechay)", 150m, DateTime.Now.AddDays(-1), 6),
+            new RootCrop("INV-102", "farmer1", "Jobert Austria", "Sweet Potato (Kamote)", 350m, DateTime.Now.AddDays(-2), true),
+            new GrainCrop("INV-103", "farmer1", "Jobert Austria", "Mung Beans (Monggo)", 210m, DateTime.Now, 12.0m)
+        };
+
+        public static List<QCInspectionRecord> QCIHistory { get; } = new List<QCInspectionRecord>
+        {
+            new QCInspectionRecord
             {
-                QciStatus = "Approved",
-                QualityGrade = "Grade A"
+                InspectionId = "QCI-001",
+                InventoryId = "INV-101",
+                AdminUsername = "admin",
+                VisualScore = 95,
+                FirmnessCheck = "Firm",
+                DefectSpoilagePercent = 2.0m,
+                Status = "Approved",
+                AssignedGrade = "Grade A",
+                SuggestedRetailPrice = 60.00m,
+                InspectedAt = DateTime.Now.AddDays(-1)
             },
-            new RootCrop("INV-102", "F-1001", "Jobert Austria", "Root Crops", "Kamote (Sweet Potato)", 350m, 40.00m, DateTime.Now.AddDays(-2), true)
+            new QCInspectionRecord
             {
-                QciStatus = "Approved",
-                QualityGrade = "Grade A"
-            },
-            new PerishableVegetable("INV-103", "F-1001", "Jobert Austria", "Fruit Vegetables", "Kamatis (Roma Tomato)", 210m, 75.00m, DateTime.Now, 8.5)
-            {
-                QciStatus = "Pending",
-                QualityGrade = "Unassigned"
+                InspectionId = "QCI-002",
+                InventoryId = "INV-102",
+                AdminUsername = "admin",
+                VisualScore = 92,
+                FirmnessCheck = "Firm",
+                DefectSpoilagePercent = 3.0m,
+                Status = "Approved",
+                AssignedGrade = "Grade A",
+                SuggestedRetailPrice = 50.00m,
+                InspectedAt = DateTime.Now.AddDays(-1)
             }
         };
 
-        public static List<VendorPreOrder> VendorOrders = new List<VendorPreOrder>
+        public static List<VendorPreOrder> VendorOrders { get; } = new List<VendorPreOrder>
         {
             new VendorPreOrder
             {
                 OrderID = "ORD-501",
-                VendorId = "V-1001",
+                VendorUsername = "vendor1",
                 StallName = "Toby's Fresh Produce Stall",
-                RequestedCrop = "Pechay Tagalog",
+                RequestedCrop = "Chinese Cabbage (Pechay)",
                 RequestedWeight = 50m,
-                PaymentTerm = "GCash"
+                UnitPrice = 60.00m,
+                TotalAmount = 3000.00m,
+                PaymentTerm = "COD",
+                DateOrdered = DateTime.Now.AddDays(-1),
+                Eta = DateTime.Now.AddDays(1),
+                OrderStatus = "Pending",
+                PaymentStatus = "COD - On Delivery"
             }
         };
 
-        public static List<QCInspectionRecord> QCIHistory = new List<QCInspectionRecord>
+        public static List<DispatchAllocationRecord> DispatchHistory { get; } = new List<DispatchAllocationRecord>();
+
+        public static List<FarmerPayoutLedger> PayoutLedgers { get; } = new List<FarmerPayoutLedger>();
+
+        // =====================================================================
+        // QCI & SRP LOOKUP HELPERS
+        // =====================================================================
+        public static QCInspectionRecord? GetLatestQCI(string batchId)
         {
-            new QCInspectionRecord { InspectionId = "QCI-001", InventoryId = "INV-101", AdminId = "Admin01", VisualScore = 95, AssignedGrade = "Grade A" }
-        };
-
-        public static List<DispatchAllocationRecord> DispatchHistory = new List<DispatchAllocationRecord>();
-
-        public static List<FarmerPayoutLedger> PayoutLedgers = new List<FarmerPayoutLedger>
-        {
-            new FarmerPayoutLedger
-            {
-                PayoutId = "PAY-901",
-                FarmerId = "F-1001",
-                FarmerName = "Jobert Austria",
-                PayerUserId = "Admin01",
-                OrderId = "ORD-501",
-                TotalAmount = 2475.00m,
-                PaymentStatus = "Pending"
-            }
-        };
-
-        public static string GenerateNewID(string rolePrefix)
-        {
-            if (rolePrefix == "F")
-            {
-                int maxNum = Farmers
-                    .Select(f => int.TryParse(f.UserID.Replace("F-", ""), out int n) ? n : 1000)
-                    .DefaultIfEmpty(1000)
-                    .Max();
-                return $"F-{maxNum + 1}";
-            }
-            if (rolePrefix == "V")
-            {
-                int maxNum = Vendors
-                    .Select(v => int.TryParse(v.UserID.Replace("V-", ""), out int n) ? n : 1000)
-                    .DefaultIfEmpty(1000)
-                    .Max();
-                return $"V-{maxNum + 1}";
-            }
-
-            int maxAdmin = Admins
-                .Select(a => int.TryParse(a.UserID.Replace("Admin", ""), out int n) ? n : 0)
-                .DefaultIfEmpty(0)
-                .Max();
-            return $"Admin{(maxAdmin + 1):D2}";
+            return QCIHistory
+                .Where(q => q.InventoryId.Equals(batchId, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(q => q.InspectedAt)
+                .FirstOrDefault();
         }
 
-        public static ProduceBatch CreateBatch(string farmerId, string farmerName, string category, string variety, decimal weightKg, decimal pricePerKg)
+        public static string GetBatchQciStatus(string batchId)
+        {
+            var batch = Inventory.FirstOrDefault(b => b.BatchID.Equals(batchId, StringComparison.OrdinalIgnoreCase));
+            if (batch != null && batch.IsCancelled) return "Rejected";
+
+            var qci = GetLatestQCI(batchId);
+            return qci?.Status ?? "Pending";
+        }
+
+        public static string GetBatchGrade(string batchId)
+        {
+            var qci = GetLatestQCI(batchId);
+            return qci?.AssignedGrade ?? "Pending QCI";
+        }
+
+        public static decimal GetBatchSRP(string batchId)
+        {
+            var qci = GetLatestQCI(batchId);
+            if (qci == null || qci.Status != "Approved") return 0m;
+            return qci.SuggestedRetailPrice;
+        }
+
+        public static string EvaluateQualityGrade(
+            int visualScore,
+            string firmnessCheck,
+            decimal defectPercent,
+            out string evaluationBasis)
+        {
+            var notes = new List<string>();
+
+            if (visualScore < 60)
+            {
+                evaluationBasis = $"Visual score ({visualScore}) below 60";
+                return "Rejected";
+            }
+
+            if (defectPercent > 25.0m)
+            {
+                evaluationBasis = $"Severe defect/spoilage ({defectPercent:N1}% > 25%)";
+                return "Rejected";
+            }
+
+            if (firmnessCheck.Equals("Soft/Wilted", StringComparison.OrdinalIgnoreCase) &&
+                (defectPercent > 10.0m || visualScore < 75))
+            {
+                evaluationBasis = $"Soft/Wilted with {defectPercent:N1}% defects & {visualScore} visual score";
+                return "Rejected";
+            }
+
+            int gradeTier = visualScore >= 90 ? 1 : visualScore >= 75 ? 2 : 3;
+            notes.Add($"Visual: {visualScore}/100");
+
+            if (firmnessCheck.Equals("Slightly Soft", StringComparison.OrdinalIgnoreCase))
+            {
+                if (gradeTier < 2) gradeTier = 2;
+                notes.Add("Slightly Soft (Grade A blocked)");
+            }
+            else if (firmnessCheck.Equals("Soft/Wilted", StringComparison.OrdinalIgnoreCase))
+            {
+                if (gradeTier < 3) gradeTier = 3;
+                notes.Add("Soft/Wilted (capped at Grade C)");
+            }
+            else
+            {
+                notes.Add("Firm");
+            }
+
+            if (defectPercent > 10.0m)
+            {
+                if (gradeTier < 3) gradeTier = 3;
+                notes.Add($"Defects {defectPercent:N1}% (>10% grade drop)");
+            }
+            else if (defectPercent > 5.0m)
+            {
+                if (gradeTier < 2) gradeTier = 2;
+                notes.Add($"Defects {defectPercent:N1}% (Grade A blocked)");
+            }
+            else
+            {
+                notes.Add($"Defects {defectPercent:N1}%");
+            }
+
+            evaluationBasis = string.Join(" | ", notes);
+            return gradeTier switch
+            {
+                1 => "Grade A",
+                2 => "Grade B",
+                _ => "Grade C"
+            };
+        }
+
+        public static decimal ComputeSRPByGrade(string category, string grade)
+        {
+            decimal baseGradeAPrice = category switch
+            {
+                "Perishables" => 60.00m,
+                "Root Crops" => 50.00m,
+                "Grains" => 90.00m,
+                _ => 55.00m
+            };
+
+            return grade switch
+            {
+                "Grade A" => baseGradeAPrice,
+                "Grade B" => Math.Round(baseGradeAPrice * 0.85m, 2),
+                "Grade C" => Math.Round(baseGradeAPrice * 0.70m, 2),
+                _ => 0m
+            };
+        }
+
+        // =====================================================================
+        // AUTHENTICATION HELPERS (Username + Password / BackupPassword)
+        // =====================================================================
+        public static IEnumerable<UserAccount> GetUsersByRole(UserRole role)
+        {
+            return role switch
+            {
+                UserRole.Farmer => Farmers,
+                UserRole.Vendor => Vendors,
+                UserRole.Admin => Admins,
+                _ => Enumerable.Empty<UserAccount>()
+            };
+        }
+
+        public static bool IsUsernameTaken(string username)
+        {
+            string trimmed = username.Trim();
+            return Farmers.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                || Vendors.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                || Admins.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public static UserAccount? Authenticate(string username, string password, UserRole role)
+        {
+            string trimmed = username.Trim();
+            return GetUsersByRole(role).FirstOrDefault(u =>
+                u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase) &&
+                (u.Password == password ||
+                 (!string.IsNullOrWhiteSpace(u.BackupPassword) && u.BackupPassword == password)));
+        }
+
+        public static UserAccount? FindByUsernameAndRole(string username, UserRole role)
+        {
+            string trimmed = username.Trim();
+            return GetUsersByRole(role).FirstOrDefault(u =>
+                u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public static string GenerateTemporaryPassword()
+        {
+            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+            var random = new Random();
+            char[] buffer = new char[8];
+            for (int i = 0; i < buffer.Length; i++)
+            {
+                buffer[i] = chars[random.Next(chars.Length)];
+            }
+            return $"Temp_{new string(buffer)}";
+        }
+
+        public static string GenerateBackupPassword()
+        {
+            const string chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+            var random = new Random();
+            char[] buffer = new char[8];
+            for (int i = 0; i < buffer.Length; i++)
+            {
+                buffer[i] = chars[random.Next(chars.Length)];
+            }
+            return $"BK-{new string(buffer)}";
+        }
+
+        public static ProduceBatch CreateBatch(string farmerUsername, string farmerName, string category, string variety,
+            decimal weightKg, DateTime? harvestDate = null)
         {
             int maxInv = Inventory
                 .Select(b => int.TryParse(b.BatchID.Replace("INV-", ""), out int n) ? n : 100)
@@ -359,11 +522,14 @@ namespace WinFormsApp1
                 .Max();
 
             string newId = $"INV-{maxInv + 1}";
-            if (category == "Root Crops")
+            DateTime hDate = harvestDate ?? DateTime.Now;
+
+            return category switch
             {
-                return new RootCrop(newId, farmerId, farmerName, category, variety, weightKg, pricePerKg, DateTime.Now, true);
-            }
-            return new PerishableVegetable(newId, farmerId, farmerName, category, variety, weightKg, pricePerKg, DateTime.Now, 8.0);
+                "Root Crops" => new RootCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, true),
+                "Grains" => new GrainCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, 12.0m),
+                _ => new PerishableCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, 6)
+            };
         }
     }
 }

@@ -34,6 +34,7 @@
             button1 = new Button();
             button2 = new Button();
             linkLabel2 = new LinkLabel();
+            linkLabel1 = new LinkLabel();
             SuspendLayout();
             // 
             // textBox1
@@ -44,6 +45,7 @@
             textBox1.Name = "textBox1";
             textBox1.Size = new Size(437, 50);
             textBox1.TabIndex = 1;
+            textBox1.TextChanged += textBox1_TextChanged;
             // 
             // textBox2
             // 
@@ -53,6 +55,8 @@
             textBox2.Name = "textBox2";
             textBox2.Size = new Size(437, 50);
             textBox2.TabIndex = 2;
+            textBox2.UseSystemPasswordChar = true;
+            textBox2.TextChanged += textBox2_TextChanged;
             // 
             // button1
             // 
@@ -81,13 +85,26 @@
             linkLabel2.AutoSize = true;
             linkLabel2.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
             linkLabel2.LinkColor = Color.Black;
-            linkLabel2.Location = new Point(1146, 578);
+            linkLabel2.Location = new Point(1373, 586);
             linkLabel2.Name = "linkLabel2";
             linkLabel2.Size = new Size(144, 21);
             linkLabel2.TabIndex = 8;
             linkLabel2.TabStop = true;
             linkLabel2.Text = "CREATE  ACCOUNT";
             linkLabel2.LinkClicked += linkLabel2_LinkClicked;
+            // 
+            // linkLabel1
+            // 
+            linkLabel1.AutoSize = true;
+            linkLabel1.Font = new Font("Segoe UI", 12F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            linkLabel1.LinkColor = Color.Black;
+            linkLabel1.Location = new Point(925, 586);
+            linkLabel1.Name = "linkLabel1";
+            linkLabel1.Size = new Size(158, 21);
+            linkLabel1.TabIndex = 9;
+            linkLabel1.TabStop = true;
+            linkLabel1.Text = "FORGOT PASSWORD";
+            linkLabel1.LinkClicked += linkLabel1_LinkClicked_1;
             // 
             // Form3
             // 
@@ -96,6 +113,7 @@
             BackgroundImage = (Image)resources.GetObject("$this.BackgroundImage");
             BackgroundImageLayout = ImageLayout.Stretch;
             ClientSize = new Size(1904, 1041);
+            Controls.Add(linkLabel1);
             Controls.Add(linkLabel2);
             Controls.Add(button2);
             Controls.Add(button1);
@@ -119,5 +137,6 @@
         private Button button1;
         private Button button2;
         private LinkLabel linkLabel2;
+        private LinkLabel linkLabel1;
     }
 }

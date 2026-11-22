@@ -59,5 +59,15 @@ namespace oop.Properties {
                 resourceCulture = value;
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Bell_Pepper__Siling_Pula_ {
+            get {
+                object obj = ResourceManager.GetObject("Bell Pepper (Siling Pula)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
     }
 }

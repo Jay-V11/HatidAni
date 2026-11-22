@@ -27,5 +27,10 @@ namespace WinFormsApp1
             adminloginForm.Show();
             this.Hide();
         }
+
+        private void Form1_Load(object sender, EventArgs e)
+        {
+
+        }
     }
 }

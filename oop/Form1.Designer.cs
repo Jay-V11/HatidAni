@@ -86,6 +86,7 @@
             MaximizeBox = false;
             Name = "Form1";
             Text = "HatidAni";
+            Load += Form1_Load;
             ResumeLayout(false);
         }
 
