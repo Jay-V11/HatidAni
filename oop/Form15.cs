@@ -17,13 +17,22 @@ namespace HatidAni
             public decimal TotalAmount { get; set; }
             public string LogEta { get; set; } = string.Empty;
             public string AllocationStatus { get; set; } = string.Empty;
-            public string PaymentStatus { get; set; } = string.Empty;
         }
 
         public DeliveryTrackerForm()
         {
             InitializeComponent();
+            this.FormClosed += DeliveryTrackerForm_FormClosed;
+            ApplyCheckoutMatchingLayout();
             ConfigurePurchaseHistoryGrid();
+        }
+
+        private void DeliveryTrackerForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
+            {
+                Application.Exit();
+            }
         }
 
         public DeliveryTrackerForm(string orderId, string customerName, string address, string contact, string paymentMethod)
@@ -39,6 +48,33 @@ namespace HatidAni
             var fallback = AppDatabase.Vendors.First();
             AppDatabase.CurrentUser = fallback;
             return fallback;
+        }
+
+        // Fix #6: Matching background, expanded table, and removal of bottom Back to Checkout button
+        private void ApplyCheckoutMatchingLayout()
+        {
+            if (HatidAni.Properties.Resources.hatidani_bg != null)
+            {
+                this.BackgroundImage = HatidAni.Properties.Resources.hatidani_bg;
+                this.BackgroundImageLayout = ImageLayout.Stretch;
+            }
+
+            // Align top navigation tabs with the expanded card
+            btnNavShop.Location = new Point(160, 120);
+            btnNavCheckout.Location = new Point(330, 120);
+            btnNavTracker.Location = new Point(520, 120);
+
+            // Expand table container to match CheckoutForm's pnlCard (1600px wide)
+            pnlOrderCard.Location = new Point(160, 178);
+            pnlOrderCard.Size = new Size(1600, 765);
+            dgvPurchaseHistory.Location = new Point(28, 82);
+            dgvPurchaseHistory.Size = new Size(1544, 655);
+
+            // Remove bottom Back to Checkout button (already present in top navigation)
+            btnBackToCheckout.Visible = false;
+            this.Controls.Remove(btnBackToCheckout);
+
+            btnViewOrderDetails.Location = new Point(1445, 965);
         }
 
         private void ConfigurePurchaseHistoryGrid()
@@ -70,56 +106,49 @@ namespace HatidAni
             dgvPurchaseHistory.DefaultCellStyle.SelectionForeColor = Color.FromArgb(20, 30, 18);
             dgvPurchaseHistory.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(242, 248, 238);
 
+            // Fix #4: Removed redundant Payment Term column
             dgvPurchaseHistory.Columns.Clear();
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colOrderId",
                 HeaderText = "Order ID",
                 DataPropertyName = nameof(PurchaseHistoryRow.OrderId),
-                FillWeight = 13
+                FillWeight = 14
             });
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colCrop",
                 HeaderText = "Crop",
                 DataPropertyName = nameof(PurchaseHistoryRow.Crop),
-                FillWeight = 22
+                FillWeight = 24
             });
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colWeight",
                 HeaderText = "Weight",
                 DataPropertyName = nameof(PurchaseHistoryRow.Weight),
-                FillWeight = 11
+                FillWeight = 12
             });
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colTotalAmount",
-                HeaderText = "Total Amount",
+                HeaderText = "Total Amount (COD)",
                 DataPropertyName = nameof(PurchaseHistoryRow.TotalAmount),
                 DefaultCellStyle = new DataGridViewCellStyle { Format = "₱#,##0.00" },
-                FillWeight = 14
+                FillWeight = 16
             });
-            // Revision #25: ETA under Log
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colLogEta",
                 HeaderText = "Delivery Log / ETA",
                 DataPropertyName = nameof(PurchaseHistoryRow.LogEta),
-                FillWeight = 22
+                FillWeight = 20
             });
             dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
             {
                 Name = "colAllocationStatus",
                 HeaderText = "Allocation Status",
                 DataPropertyName = nameof(PurchaseHistoryRow.AllocationStatus),
-                FillWeight = 14
-            });
-            dgvPurchaseHistory.Columns.Add(new DataGridViewTextBoxColumn
-            {
-                Name = "colPaymentStatus",
-                HeaderText = "Payment Term",
-                DataPropertyName = nameof(PurchaseHistoryRow.PaymentStatus),
                 FillWeight = 14
             });
 
@@ -141,8 +170,7 @@ namespace HatidAni
                     Weight = $"{o.RequestedWeight:N0} kg",
                     TotalAmount = o.TotalAmount,
                     LogEta = $"Ordered {o.DateOrdered:MM/dd} | ETA: {o.Eta:yyyy-MM-dd}",
-                    AllocationStatus = o.OrderStatus == "Pending" ? "Pending Allocation" : o.OrderStatus,
-                    PaymentStatus = "COD"
+                    AllocationStatus = o.OrderStatus == "Pending" ? "Pending Allocation" : o.OrderStatus
                 })
                 .ToList();
 
@@ -160,7 +188,7 @@ namespace HatidAni
                 e.CellStyle.ForeColor = Color.FromArgb(27, 94, 32);
                 e.CellStyle.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
             }
-            else if (valueText == "Pending Allocation" || valueText == "COD")
+            else if (valueText == "Pending Allocation")
             {
                 e.CellStyle.ForeColor = Color.FromArgb(204, 92, 0);
                 e.CellStyle.Font = new Font("Segoe UI", 10.5F, FontStyle.Bold);
@@ -188,7 +216,6 @@ namespace HatidAni
             this.Close();
         }
 
-        // Revision #26: Displays the official receipt reflecting the selected order
         private void btnViewOrderDetails_Click(object sender, EventArgs e)
         {
             if (dgvPurchaseHistory.CurrentRow?.DataBoundItem is not PurchaseHistoryRow record)
@@ -208,8 +235,7 @@ namespace HatidAni
                 $"Delivery Address   : {vendor.MarketLocation}\n" +
                 $"Item Purchased     : {record.Crop}\n" +
                 $"Quantity           : {record.Weight}\n" +
-                $"Total Amount Due   : ₱{record.TotalAmount:N2}\n" +
-                $"Payment Term       : Cash on Delivery (COD)\n" +
+                $"Total Amount Due   : ₱{record.TotalAmount:N2} (COD)\n" +
                 $"Delivery Log       : {record.LogEta}\n" +
                 $"Dispatch Status    : {record.AllocationStatus}\n" +
                 "========================================",

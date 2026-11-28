@@ -29,6 +29,7 @@ namespace HatidAni
         public ShopForm()
         {
             InitializeComponent();
+            this.FormClosed += ShopForm_FormClosed;
             LoadApprovedInventoryCatalog();
             ConfigureTopLabels();
         }
@@ -47,16 +48,20 @@ namespace HatidAni
             label8.Text = $"@{vendor.Username}";
             label9.Text = vendor.Name.ToUpperInvariant();
 
-            // Revision #26: Add Purchase History button directly on Vendor Shop view
+            // Fix #1: Allow opening Cart even when empty
+            button1.Click -= button3_Click;
+            button1.Click += OpenCartOrCheckout;
+
+            // Fix #5: Properly sized Purchase History button aligned with CHECKOUT ->
             if (!this.Controls.ContainsKey("btnPurchaseHistory"))
             {
                 Button btnHistory = new Button
                 {
                     Name = "btnPurchaseHistory",
                     Text = "Purchase History",
-                    Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                    Size = new Size(145, 34),
-                    Location = new Point(Math.Max(12, button3.Left - 155), button3.Top),
+                    Font = new Font("Segoe UI", 13F, FontStyle.Bold),
+                    Size = new Size(240, 52),
+                    Location = new Point(Math.Max(12, button3.Left - 255), button3.Top),
                     BackColor = Color.FromArgb(38, 70, 49),
                     ForeColor = Color.White,
                     FlatStyle = FlatStyle.Flat,
@@ -76,7 +81,13 @@ namespace HatidAni
             RenderScrollableCards();
             UpdateTopLabels();
         }
-
+        private void ShopForm_FormClosed(object? ender, FormClosedEventArgs e)
+        {
+            if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
+            {
+                Application.Exit();
+            }
+        }
         private void ConfigureTopLabels()
         {
             label4.Cursor = Cursors.Hand;
@@ -125,16 +136,24 @@ namespace HatidAni
         {
             _catalog = AppDatabase.Inventory
                 .Where(b => !b.IsCancelled && AppDatabase.GetBatchQciStatus(b.BatchID) == "Approved" && b.WeightKg > 0 && b.GetRemainingDays() > 0)
-                .Select(b => new CropItem
+                .Select(b =>
                 {
-                    BatchID = b.BatchID,
-                    Name = b.Variety,
-                    Category = b.Category,
-                    QualityGrade = AppDatabase.GetBatchGrade(b.BatchID),
-                    PricePerKg = AppDatabase.GetBatchSRP(b.BatchID),
-                    AvailableKg = (int)Math.Floor(b.WeightKg),
-                    RemainingDays = b.GetRemainingDays(),
-                    QuantityKg = 0
+                    int avail = (int)Math.Floor(b.WeightKg);
+                    int savedQty = AppDatabase.VendorCart.TryGetValue(b.BatchID, out int q)
+                        ? Math.Clamp(q, 0, avail)
+                        : 0;
+
+                    return new CropItem
+                    {
+                        BatchID = b.BatchID,
+                        Name = b.Variety,
+                        Category = b.Category,
+                        QualityGrade = AppDatabase.GetBatchGrade(b.BatchID),
+                        PricePerKg = AppDatabase.GetBatchSRP(b.BatchID),
+                        AvailableKg = avail,
+                        RemainingDays = b.GetRemainingDays(),
+                        QuantityKg = savedQty
+                    };
                 })
                 .ToList();
         }
@@ -173,6 +192,16 @@ namespace HatidAni
                 }
             }
             return null;
+        }
+
+        private void SyncCartDictionary(CropItem item)
+        {
+            if (item.QuantityKg > 0)
+                AppDatabase.VendorCart[item.BatchID] = item.QuantityKg;
+            else
+                AppDatabase.VendorCart.Remove(item.BatchID);
+
+            UpdateCartBadge();
         }
 
         private void RenderScrollableCards()
@@ -220,7 +249,6 @@ namespace HatidAni
                     TextAlign = ContentAlignment.MiddleCenter
                 };
 
-                // Revision #8: Show Remaining Days on Vendor product cards
                 Label lblPrice = new Label
                 {
                     Text = $"₱{item.PricePerKg:N2}/kg | {item.RemainingDays} days left",
@@ -241,35 +269,25 @@ namespace HatidAni
                     TextAlign = ContentAlignment.MiddleCenter
                 };
 
-                Label lblQty = new Label
+                // Fix #3: Typable quantity TextBox between - and + buttons
+                TextBox txtQty = new TextBox
                 {
                     Text = item.QuantityKg.ToString(),
                     Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
                     ForeColor = Color.Black,
-                    Location = new Point(85, 172),
-                    Size = new Size(50, 28),
-                    TextAlign = ContentAlignment.MiddleCenter
+                    BackColor = Color.FromArgb(248, 252, 245),
+                    BorderStyle = BorderStyle.FixedSingle,
+                    Location = new Point(82, 172),
+                    Size = new Size(56, 28),
+                    TextAlign = HorizontalAlignment.Center
                 };
-
-                Button btnPlus = new Button
-                {
-                    Text = "+",
-                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                    Size = new Size(34, 28),
-                    Location = new Point(38, 172),
-                    BackColor = Color.FromArgb(230, 242, 222),
-                    ForeColor = Color.FromArgb(33, 66, 30),
-                    FlatStyle = FlatStyle.Flat,
-                    Cursor = Cursors.Hand
-                };
-                btnPlus.FlatAppearance.BorderColor = Color.FromArgb(180, 205, 170);
 
                 Button btnMinus = new Button
                 {
                     Text = "-",
                     Font = new Font("Segoe UI", 10F, FontStyle.Bold),
                     Size = new Size(34, 28),
-                    Location = new Point(148, 172),
+                    Location = new Point(38, 172),
                     BackColor = Color.FromArgb(245, 245, 245),
                     ForeColor = Color.FromArgb(80, 80, 80),
                     FlatStyle = FlatStyle.Flat,
@@ -277,13 +295,68 @@ namespace HatidAni
                 };
                 btnMinus.FlatAppearance.BorderColor = Color.FromArgb(200, 200, 200);
 
+                Button btnPlus = new Button
+                {
+                    Text = "+",
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                    Size = new Size(34, 28),
+                    Location = new Point(148, 172),
+                    BackColor = Color.FromArgb(230, 242, 222),
+                    ForeColor = Color.FromArgb(33, 66, 30),
+                    FlatStyle = FlatStyle.Flat,
+                    Cursor = Cursors.Hand
+                };
+                btnPlus.FlatAppearance.BorderColor = Color.FromArgb(180, 205, 170);
+
+                txtQty.KeyPress += (s, e) =>
+                {
+                    if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
+                        e.Handled = true;
+                };
+
+                txtQty.TextChanged += (s, e) =>
+                {
+                    if (int.TryParse(txtQty.Text.Trim(), out int typedQty))
+                    {
+                        if (typedQty < 0) typedQty = 0;
+                        if (typedQty > item.AvailableKg)
+                        {
+                            typedQty = item.AvailableKg;
+                            txtQty.Text = typedQty.ToString();
+                            txtQty.SelectionStart = txtQty.Text.Length;
+                        }
+                        item.QuantityKg = typedQty;
+                    }
+                    else if (string.IsNullOrWhiteSpace(txtQty.Text))
+                    {
+                        item.QuantityKg = 0;
+                    }
+                };
+
+                txtQty.Leave += (s, e) =>
+                {
+                    if (!int.TryParse(txtQty.Text.Trim(), out int typed) || typed < 0)
+                        typed = 0;
+
+                    if (typed > item.AvailableKg)
+                    {
+                        MessageBox.Show($"Maximum available stock for {item.Name} is {item.AvailableKg} kg.",
+                            "Stock Limit", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        typed = item.AvailableKg;
+                    }
+
+                    item.QuantityKg = typed;
+                    txtQty.Text = item.QuantityKg.ToString();
+                    SyncCartDictionary(item);
+                };
+
                 btnPlus.Click += (s, e) =>
                 {
                     if (item.QuantityKg < item.AvailableKg)
                     {
                         item.QuantityKg++;
-                        lblQty.Text = item.QuantityKg.ToString();
-                        UpdateCartBadge();
+                        txtQty.Text = item.QuantityKg.ToString();
+                        SyncCartDictionary(item);
                     }
                     else
                     {
@@ -297,8 +370,8 @@ namespace HatidAni
                     if (item.QuantityKg > 0)
                     {
                         item.QuantityKg--;
-                        lblQty.Text = item.QuantityKg.ToString();
-                        UpdateCartBadge();
+                        txtQty.Text = item.QuantityKg.ToString();
+                        SyncCartDictionary(item);
                     }
                 };
 
@@ -306,9 +379,9 @@ namespace HatidAni
                 card.Controls.Add(lblName);
                 card.Controls.Add(lblPrice);
                 card.Controls.Add(lblStock);
-                card.Controls.Add(btnPlus);
-                card.Controls.Add(lblQty);
                 card.Controls.Add(btnMinus);
+                card.Controls.Add(txtQty);
+                card.Controls.Add(btnPlus);
 
                 flowLayoutPanel1.Controls.Add(card);
             }
@@ -323,24 +396,24 @@ namespace HatidAni
 
         private void button2_Click(object sender, EventArgs e)
         {
+            AppDatabase.VendorCart.Clear();
+            AppDatabase.CurrentUser = null;
             Form1 homeform = new Form1();
             homeform.Show();
             this.Hide();
         }
 
-        private void button3_Click(object sender, EventArgs e)
+        private void OpenCartOrCheckout(object? sender, EventArgs e)
         {
             var selectedItems = _catalog.Where(c => c.QuantityKg > 0).ToList();
-            if (selectedItems.Count == 0)
-            {
-                MessageBox.Show("Please add at least 1 kg of produce to your cart before checking out.",
-                    "Empty Cart", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
             CheckoutForm checkout = new CheckoutForm(selectedItems);
             checkout.Show();
             this.Hide();
+        }
+
+        private void button3_Click(object? sender, EventArgs e)
+        {
+            OpenCartOrCheckout(sender, e);
         }
 
         private void button4_Click(object sender, EventArgs e)

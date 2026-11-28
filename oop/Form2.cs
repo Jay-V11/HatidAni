@@ -39,13 +39,19 @@ namespace WinFormsApp1
                 return;
             }
 
-            if (!user.CheckInactivity())
+
+
+            if (!user.IsActiveMember || !user.CheckInactivity())
             {
-                _repository.RemoveInactiveMembers();
+                if (user.IsActiveMember)
+                {
+                    _repository.RemoveInactiveMembers();
+                }
                 MessageBox.Show("This account has been deactivated due to prolonged inactivity.", "Account Inactive",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+
 
             user.RecordLogin();
             _repository.RemoveInactiveMembers();

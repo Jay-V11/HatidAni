@@ -14,6 +14,7 @@ namespace WinFormsApp1
         public Form11()
         {
             InitializeComponent();
+            this.FormClosed += Form11FormClosed;
         }
 
         private Farmer GetActiveFarmer()
@@ -24,7 +25,7 @@ namespace WinFormsApp1
             return fallback;
         }
 
-        private void Form11_Load(object sender, EventArgs e)
+        private void Form11_Load(object? sender, EventArgs e)
         {
             try
             {
@@ -34,12 +35,19 @@ namespace WinFormsApp1
                 lblFarmerInfo.Text = $"Username: @{farmer.Username} | Location: {farmer.Address} | 📞 {farmer.ContactNo}";
 
                 HideLegacyControls(this);
+                FixBannerLayout();
 
                 if (cmbCropType != null)
                 {
-                    cmbCropType.Items.Clear();
-                    cmbCropType.Items.AddRange(new object[] { "Perishables", "Root Crops", "Grains" });
-                    cmbCropType.SelectedIndex = 0;
+                    if (cmbCropType != null)
+                    {
+                        cmbCropType.DropDownStyle = ComboBoxStyle.DropDown;
+                        cmbCropType.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+                        cmbCropType.AutoCompleteSource = AutoCompleteSource.ListItems;
+                        cmbCropType.Items.Clear();
+                        cmbCropType.Items.AddRange(new object[] { "Perishables", "Root Crops", "Grains" });
+                        cmbCropType.SelectedIndex = 0;
+                    }
                 }
 
                 if (dgvListings != null)
@@ -52,6 +60,9 @@ namespace WinFormsApp1
                     dgvListings.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
                     dgvListings.EnableHeadersVisualStyles = false;
                     dgvListings.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(245, 250, 245);
+                    dgvListings.ReadOnly = true;
+                    dgvListings.AllowUserToDeleteRows = false;
+                    dgvListings.RowHeadersVisible = false;
 
                     if (dgvListings.Columns.Count >= 8)
                     {
@@ -80,6 +91,15 @@ namespace WinFormsApp1
             }
         }
 
+       
+        private void Form11FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
+            {
+                Application.Exit();
+            }
+        }
+
         private void HideLegacyControls(Control parent)
         {
             foreach (Control ctrl in parent.Controls)
@@ -103,7 +123,22 @@ namespace WinFormsApp1
                 }
             }
         }
+        private void FixBannerLayout()
+        {
+            // Keep Profile (button7) and Logout (button1) pinned to the right of pnlBanner
+            int rightPadding = 24;
+            int buttonSpacing = 10;
 
+            button1.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            button7.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+
+            button1.Location = new Point(pnlBanner.ClientSize.Width - button1.Width - rightPadding, button1.Location.Y);
+            button7.Location = new Point(button1.Left - button7.Width - buttonSpacing, button7.Location.Y);
+
+            // Keep user dropdown badge inside the visible 1920px header
+            pnlUserDropdown.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            pnlUserDropdown.Location = new Point(pnlHeader.ClientSize.Width - pnlUserDropdown.Width - rightPadding, 17);
+        }
         private void RefreshFarmerListings()
         {
             if (dgvListings == null) return;
@@ -148,9 +183,13 @@ namespace WinFormsApp1
         {
             try
             {
-                if (cmbCropType.SelectedItem == null)
+                string[] validTypes = { "Perishables", "Root Crops", "Grains" };
+                string? matchedCategory = validTypes.FirstOrDefault(t =>
+                    t.Equals(cmbCropType.Text.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                if (matchedCategory == null)
                 {
-                    MessageBox.Show("Please select a crop type.", "Missing Input",
+                    MessageBox.Show("Please select a valid Crop Type (Perishables, Root Crops, or Grains).", "Invalid Crop Type",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     cmbCropType.Focus();
                     return;
@@ -185,7 +224,7 @@ namespace WinFormsApp1
                 }
 
                 Farmer farmer = GetActiveFarmer();
-                string cropType = cmbCropType.SelectedItem.ToString() ?? "Perishables";
+                string cropType = matchedCategory ?? "Perishables";
                 string variety = txtVariety.Text.Trim();
 
                 ProduceBatch newBatch = AppDatabase.CreateBatch(
@@ -231,6 +270,7 @@ namespace WinFormsApp1
 
         private void button1_Click(object sender, EventArgs e)
         {
+            AppDatabase.CurrentUser = null;
             Form1 homeForm = new Form1();
             homeForm.Show();
             this.Hide();

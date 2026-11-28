@@ -40,9 +40,12 @@ namespace WinFormsApp1
                 return;
             }
 
-            if (!user.CheckInactivity())
+            if (!user.IsActiveMember || !user.CheckInactivity())
             {
-                _repository.RemoveInactiveMembers();
+                if (user.IsActiveMember)
+                {
+                    _repository.RemoveInactiveMembers();
+                }
                 MessageBox.Show("This account has been deactivated due to prolonged inactivity.", "Account Inactive",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -50,6 +53,7 @@ namespace WinFormsApp1
 
             user.RecordLogin();
             _repository.RemoveInactiveMembers();
+            AppDatabase.VendorCart.Clear();
             AppDatabase.CurrentUser = user;
 
             if (user.MustChangePassword)

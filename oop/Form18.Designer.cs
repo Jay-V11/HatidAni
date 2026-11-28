@@ -349,8 +349,9 @@
             Controls.Add(panelCardLeft);
             Controls.Add(panel1);
             DoubleBuffered = true;
-            FormBorderStyle = FormBorderStyle.None;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
             Icon = (Icon)resources.GetObject("$this.Icon");
+            MaximizeBox = false;
             Name = "AdminProfileForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "HatidAni ";

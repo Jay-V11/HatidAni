@@ -47,6 +47,13 @@ namespace WinFormsApp1
                 return;
             }
 
+            if (!user.IsActiveMember)
+            {
+                MessageBox.Show("This admin account has been deactivated.", "Account Inactive",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             user.RecordLogin();
             _repository.RemoveInactiveMembers();
             AppDatabase.CurrentUser = user;

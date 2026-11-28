@@ -1,23 +1,17 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
-using HatidAni;
-using Microsoft.VisualBasic.ApplicationServices;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace WinFormsApp1
 {
     public partial class Form21 : Form
     {
         private readonly UserAccount? _user;
+
         public Form21()
         {
             InitializeComponent();
         }
+
         public Form21(UserAccount user) : this()
         {
             _user = user;
@@ -63,8 +57,9 @@ namespace WinFormsApp1
 
             if (_user != null)
             {
-                _user.Password = newPassword;
-                _user.MustChangePassword = false;
+                AppDatabase.UpdateUserPassword(_user, newPassword, false);
+                _user.RecordLogin();
+                AppDatabase.CurrentUser = _user;
             }
 
             MessageBox.Show("Password updated successfully!", "Success",
@@ -77,7 +72,7 @@ namespace WinFormsApp1
 
         private void button2_Click(object sender, EventArgs e)
         {
-            Form10 forgotpassword = new Form10();
+            Form10 forgotpassword = new Form10(UserRole.Admin);
             forgotpassword.Show();
             this.Hide();
         }

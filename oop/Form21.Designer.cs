@@ -89,8 +89,10 @@
             Controls.Add(textBox1);
             Controls.Add(textBox5);
             DoubleBuffered = true;
+            FormBorderStyle = FormBorderStyle.FixedSingle;
+            MaximizeBox = false;
             Name = "Form21";
-            Text = "Form21";
+            Text = "HatidAni";
             ResumeLayout(false);
             PerformLayout();
         }

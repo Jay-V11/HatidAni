@@ -1,32 +1,24 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Text;
 using System.Windows.Forms;
 using HatidAni;
-using static System.Runtime.InteropServices.JavaScript.JSType;
-using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace WinFormsApp1
 {
     public partial class Form20 : Form
     {
         private readonly UserAccount? _user;
+
         public Form20()
         {
             InitializeComponent();
         }
+
         public Form20(UserAccount user) : this()
         {
             _user = user;
         }
 
-        private void Form20_Load(object sender, EventArgs e)
-        {
-
-        }
+        private void Form20_Load(object sender, EventArgs e) { }
 
         private void button1_Click(object sender, EventArgs e)
         {
@@ -68,8 +60,10 @@ namespace WinFormsApp1
 
             if (_user != null)
             {
-                _user.Password = newPassword;
-                _user.MustChangePassword = false;
+                AppDatabase.UpdateUserPassword(_user, newPassword, false);
+                AppDatabase.VendorCart.Clear();
+                _user.RecordLogin();
+                AppDatabase.CurrentUser = _user;
             }
 
             MessageBox.Show("Password updated successfully!", "Success",
@@ -78,12 +72,11 @@ namespace WinFormsApp1
             ShopForm vendordashboard = new ShopForm();
             vendordashboard.Show();
             this.Hide();
-
         }
 
         private void button2_Click(object sender, EventArgs e)
         {
-            Form9 forgotpassword = new Form9();
+            Form9 forgotpassword = new Form9(UserRole.Vendor);
             forgotpassword.Show();
             this.Hide();
         }

@@ -61,8 +61,9 @@ namespace WinFormsApp1
 
             if (_user != null)
             {
-                _user.Password = newPassword;
-                _user.MustChangePassword = false;
+                AppDatabase.UpdateUserPassword(_user, newPassword, false);
+                _user.RecordLogin();
+                AppDatabase.CurrentUser = _user;
             }
 
             MessageBox.Show("Password updated successfully!", "Success",
@@ -80,7 +81,7 @@ namespace WinFormsApp1
 
         private void button2_Click(object sender, EventArgs e)
         {
-            Form8 forgotpassword = new Form8();
+            Form8 forgotpassword = new Form8(UserRole.Farmer);
             forgotpassword.Show();
             this.Hide();
         }

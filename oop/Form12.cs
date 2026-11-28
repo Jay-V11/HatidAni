@@ -28,10 +28,13 @@ namespace WinFormsApp1
 
         private ComboBox cmbFirmness = null!;
         private NumericUpDown nudDefectPercent = null!;
+        private TextBox txtPayoutSearch = null!;
 
         public Form12()
         {
             InitializeComponent();
+            this.FormClosed += Form12_FormClosed;
+            comboBox1.TextUpdate += (s, e) => FilterApprovedBatchesForSelectedOrder();
             _repository = new CoopRepository();
             _qciController = new QCIController(_repository);
             _dispatchMatching = new DispatchMatching(_repository);
@@ -49,8 +52,8 @@ namespace WinFormsApp1
             ApplyCustomThemeAndDesigns();
             BuildAdditionalQciStandardsControls();
             ConfigureDispatchAndQciControls();
+            BuildPayoutSearchControls();
 
-            // Link Visual Score, Firmness Check, and Defect/Spoilage % -> Assigned Grade & SRP
             numericUpDown2.Minimum = 0;
             numericUpDown2.Maximum = 100;
             numericUpDown2.Value = 92;
@@ -59,6 +62,10 @@ namespace WinFormsApp1
             cmbFirmness.SelectedIndexChanged += (s, e) => SyncGradeAndSrpFromInputs();
             nudDefectPercent.ValueChanged += (s, e) => SyncGradeAndSrpFromInputs();
             comboBox3.SelectedIndexChanged += (s, e) => SyncGradeAndSrpFromInputs();
+            comboBox3.TextUpdate += (s, e) => SyncGradeAndSrpFromInputs();
+
+            // Fix #7: Filter Approved Batches dynamically whenever selected Vendor Preorder changes
+            comboBox1.SelectedIndexChanged += (s, e) => FilterApprovedBatchesForSelectedOrder();
 
             if (comboBox5.Items.Count > 0) comboBox5.SelectedIndex = 0;
 
@@ -69,37 +76,73 @@ namespace WinFormsApp1
             button2.Click += (s, e) =>
             {
                 if (comboBox1.Items.Count > 0) comboBox1.SelectedIndex = 0;
-                if (comboBox2.Items.Count > 0) comboBox2.SelectedIndex = 0;
+                FilterApprovedBatchesForSelectedOrder();
             };
             button3.Click += (s, e) => ProcessInspection(true);
             button4.Click += (s, e) => ProcessInspection(false);
             button5.Click += Button5_Click;
             comboBox5.SelectedIndexChanged += (s, e) => RefreshPayoutGrid();
+            comboBox5.TextUpdate += (s, e) => RefreshPayoutGrid();
         }
 
+        // Fix #9: Typable autocomplete helper for dropdowns
+        private static void MakeComboTypable(ComboBox cmb, int dropDownWidth = 0)
+        {
+            cmb.DropDownStyle = ComboBoxStyle.DropDown;
+            cmb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            cmb.AutoCompleteSource = AutoCompleteSource.ListItems;
+            if (dropDownWidth > 0)
+            {
+                cmb.DropDownWidth = dropDownWidth;
+            }
+        }
+
+        // Fix #9: Add live search input on Farmer Payout History tab
+        private void BuildPayoutSearchControls()
+        {
+            Label lblSearch = new Label
+            {
+                AutoSize = true,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                ForeColor = BrandDarkGreen,
+                Location = new Point(560, 33),
+                Text = "Search:"
+            };
+
+            txtPayoutSearch = new TextBox
+            {
+                Name = "txtPayoutSearch",
+                Font = new Font("Segoe UI", 10.5F),
+                Location = new Point(625, 29),
+                Size = new Size(230, 28),
+                PlaceholderText = "Farmer, Order, or Payout ID..."
+            };
+            txtPayoutSearch.TextChanged += (s, e) => RefreshPayoutGrid();
+
+            label12.Location = new Point(875, 33);
+            comboBox5.Location = new Point(965, 29);
+            comboBox5.Size = new Size(140, 28);
+            button5.Location = new Point(1130, 25);
+
+            panel2.Controls.Add(lblSearch);
+            panel2.Controls.Add(txtPayoutSearch);
+        }
+        private static string GetComboText(ComboBox cmb) =>
+    !string.IsNullOrWhiteSpace(cmb.Text) ? cmb.Text : (cmb.SelectedItem?.ToString() ?? string.Empty);
         private void BuildAdditionalQciStandardsControls()
         {
             Control qciContainer = numericUpDown2.Parent ?? tabPage2;
 
             int labelX = 20;
-            foreach (Control c in qciContainer.Controls)
-            {
-                if (c is Label lbl && lbl.Left < numericUpDown2.Left && lbl.Top >= comboBox3.Top)
-                {
-                    labelX = lbl.Left;
-                    break;
-                }
-            }
-
             int inputX = numericUpDown2.Left;
             int inputWidth = Math.Max(numericUpDown2.Width, comboBox4.Width);
-            int startY = Math.Max(numericUpDown2.Bottom, comboBox4.Bottom) + 14;
+            int startY = Math.Max(numericUpDown2.Bottom, comboBox4.Bottom) + 16;
 
             Label lblFirmness = new Label
             {
                 Name = "lblFirmnessCheck",
                 Text = "Firmness / Freshness:",
-                Location = new Point(labelX, startY + 6),
+                Location = new Point(20, startY + 6),
                 AutoSize = true,
                 ForeColor = BrandDarkGreen
             };
@@ -107,20 +150,17 @@ namespace WinFormsApp1
             cmbFirmness = new ComboBox
             {
                 Name = "cmbFirmnessCheck",
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = new Point(inputX, startY),
-                Width = inputWidth
+                Location = new Point(225, startY),
+                Width = 200
             };
             cmbFirmness.Items.AddRange(new object[] { "Firm", "Slightly Soft", "Soft/Wilted" });
             cmbFirmness.SelectedIndex = 0;
-
-            int secondRowY = startY + 46;
 
             Label lblDefect = new Label
             {
                 Name = "lblDefectSpoilage",
                 Text = "Defect / Spoilage %:",
-                Location = new Point(labelX, secondRowY + 6),
+                Location = new Point(455, startY + 6),
                 AutoSize = true,
                 ForeColor = BrandDarkGreen
             };
@@ -128,8 +168,8 @@ namespace WinFormsApp1
             nudDefectPercent = new NumericUpDown
             {
                 Name = "nudDefectSpoilage",
-                Location = new Point(inputX, secondRowY),
-                Width = inputWidth,
+                Location = new Point(645, startY),
+                Width = 120,
                 Minimum = 0,
                 Maximum = 100,
                 DecimalPlaces = 1,
@@ -143,25 +183,33 @@ namespace WinFormsApp1
             qciContainer.Controls.Add(lblDefect);
             qciContainer.Controls.Add(nudDefectPercent);
 
-            // Shift Approve / Reject buttons below the new inspection fields so nothing overlaps
-            int requiredButtonTop = secondRowY + 48;
-            if (button3.Top < requiredButtonTop)
+            int resultRowY = startY + 50;
+            lblQciPreview = new Label
             {
-                int shiftDelta = requiredButtonTop - button3.Top;
-                button3.Top += shiftDelta;
-                button4.Top += shiftDelta;
+                Name = "lblQciPreview",
+                Location = new Point(labelX, resultRowY),
+                Size = new Size(1220, 38),
+                BackColor = Color.FromArgb(232, 245, 233),
+                ForeColor = BrandDarkGreen,
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(12, 0, 12, 0),
+                BorderStyle = BorderStyle.FixedSingle
+            };
+            qciContainer.Controls.Add(lblQciPreview);
 
-                if (qciContainer is GroupBox && qciContainer.Bottom < button3.Bottom + 20)
-                {
-                    qciContainer.Height = button3.Bottom + 20;
-                }
+            button3.Top = resultRowY;
+            button4.Top = resultRowY;
+            if (qciContainer is GroupBox && qciContainer.Height < resultRowY + 54)
+            {
+                qciContainer.Height = resultRowY + 54;
             }
         }
 
         private void SyncGradeAndSrpFromInputs()
         {
             int score = (int)numericUpDown2.Value;
-            string firmness = cmbFirmness?.SelectedItem?.ToString() ?? "Firm";
+            string firmness = cmbFirmness?.SelectedItem?.ToString() ?? cmbFirmness?.Text ?? "Firm";
             decimal defectPct = nudDefectPercent?.Value ?? 0m;
 
             string evaluatedGrade = AppDatabase.EvaluateQualityGrade(
@@ -177,10 +225,11 @@ namespace WinFormsApp1
             comboBox4.Enabled = false;
 
             string selectedCategory = "Perishables";
-            if (comboBox3.SelectedItem != null)
+            string selectedInvText = GetComboText(comboBox3);
+            if (!string.IsNullOrWhiteSpace(selectedInvText))
             {
-                string invId = comboBox3.SelectedItem.ToString()!.Split(' ')[0];
-                var batch = AppDatabase.Inventory.FirstOrDefault(b => b.BatchID == invId);
+                string invId = selectedInvText.Split(' ')[0].Trim();
+                var batch = AppDatabase.Inventory.FirstOrDefault(b => b.BatchID.Equals(invId, StringComparison.OrdinalIgnoreCase));
                 if (batch != null) selectedCategory = batch.Category;
             }
 
@@ -188,13 +237,12 @@ namespace WinFormsApp1
 
             if (lblQciPreview != null)
             {
-                lblQciPreview.Text = $"Result: {evaluatedGrade}  |  SRP: ₱{srp:N2}/kg  |  {evaluationBasis}";
+                lblQciPreview.Text = $"Result: {evaluatedGrade}   |   SRP: ₱{srp:N2}/kg   |   {evaluationBasis}";
             }
         }
 
         private void ConfigureDispatchAndQciControls()
         {
-            // Hide any weight input/label on the Dispatch tab
             foreach (Control ctrl in GetAllChildControls(tabPage1))
             {
                 if (ctrl is NumericUpDown nud) nud.Visible = false;
@@ -204,8 +252,30 @@ namespace WinFormsApp1
                 }
             }
 
-            EnlargeCombosAndLabelsInContainer(tabPage1, labelFontSize: 13F, comboFontSize: 13F, comboHeight: 38);
+            // Fix #7: Widen Dispatch dropdowns so Order and Batch choices are never cut off
+            textBox1.Location = new Point(150, 40);
+            textBox1.Size = new Size(125, 32);
+
+            label3.Location = new Point(295, 43);
+            comboBox1.Location = new Point(465, 38);
+            comboBox1.Size = new Size(515, 38);
+
+            label4.Location = new Point(1000, 43);
+            comboBox2.Location = new Point(1170, 38);
+            comboBox2.Size = new Size(540, 38);
+
+            button1.Location = new Point(1395, 92);
+            button2.Location = new Point(1585, 92);
+
+            EnlargeCombosAndLabelsInContainer(tabPage1, labelFontSize: 12.5F, comboFontSize: 12F, comboHeight: 38);
             EnlargeCombosAndLabelsInContainer(tabPage2, labelFontSize: 12F, comboFontSize: 12F, comboHeight: 36);
+
+            // Fix #9: Make all dropdowns typable with autocomplete
+            MakeComboTypable(comboBox1, 640);
+            MakeComboTypable(comboBox2, 660);
+            MakeComboTypable(comboBox3, 520);
+            MakeComboTypable(cmbFirmness, 220);
+            MakeComboTypable(comboBox5, 180);
         }
 
         private void EnlargeCombosAndLabelsInContainer(Control container, float labelFontSize, float comboFontSize, int comboHeight)
@@ -242,6 +312,13 @@ namespace WinFormsApp1
         private void ApplyCustomThemeAndDesigns()
         {
             this.DoubleBuffered = true;
+
+
+            button6.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            button7.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            button6.Location = new Point(this.ClientSize.Width - button6.Width - 14, button6.Top);
+            button7.Location = new Point(button6.Left - button7.Width - 24, button7.Top);
+
             panel1.BackColor = Color.FromArgb(253, 245, 230);
             panel1.Height = 80;
 
@@ -296,19 +373,6 @@ namespace WinFormsApp1
 
             lblKpiDispatch = CreateKpiBanner(tabPage1, "APPROVED BATCHES READY FOR DISPATCH: calculating...");
             lblKpiQci = CreateKpiBanner(tabPage2, "PENDING QUALITY INSPECTIONS: calculating...");
-
-            lblQciPreview = new Label
-            {
-                Dock = DockStyle.Top,
-                Height = 32,
-                BackColor = Color.FromArgb(232, 245, 233),
-                ForeColor = BrandDarkGreen,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(15, 0, 15, 0)
-            };
-            tabPage2.Controls.Add(lblQciPreview);
-            lblQciPreview.SendToBack();
 
             StyleContainerCard(groupBox1);
             StyleContainerCard(groupBox2);
@@ -399,40 +463,88 @@ namespace WinFormsApp1
             }
         }
 
+        // Fix #7: Filter Approved Batches so ONLY batches matching the selected Order's crop & weight appear
+        private void FilterApprovedBatchesForSelectedOrder()
+        {
+            comboBox2.Items.Clear();
+            comboBox2.Text = string.Empty;
+
+            var allApprovedBatches = AppDatabase.Inventory
+                .Where(b => !b.IsCancelled &&
+                            AppDatabase.GetBatchQciStatus(b.BatchID) == "Approved" &&
+                            b.WeightKg > 0 &&
+                            b.GetRemainingDays() > 0)
+                .ToList();
+
+            string selectedOrderText = GetComboText(comboBox1);
+            VendorPreOrder? selectedOrder = null;
+
+            if (!string.IsNullOrWhiteSpace(selectedOrderText))
+            {
+                string orderId = selectedOrderText.Split('|')[0].Trim();
+                selectedOrder = AppDatabase.VendorOrders.FirstOrDefault(o =>
+                    o.OrderID.Equals(orderId, StringComparison.OrdinalIgnoreCase) &&
+                    o.OrderStatus == "Pending");
+            }
+
+            IEnumerable<ProduceBatch> matchingBatches = allApprovedBatches;
+            if (selectedOrder != null)
+            {
+                matchingBatches = allApprovedBatches.Where(b =>
+                    b.Variety.Equals(selectedOrder.RequestedCrop, StringComparison.OrdinalIgnoreCase) &&
+                    b.WeightKg >= selectedOrder.RequestedWeight);
+            }
+
+            foreach (var b in matchingBatches)
+            {
+                string grade = AppDatabase.GetBatchGrade(b.BatchID);
+                // Important details only: BatchID | Variety | Grade | Stock | Remaining Days
+                comboBox2.Items.Add($"{b.BatchID} | {b.Variety} | {grade} | {b.WeightKg:N0} kg | {b.GetRemainingDays()}d left");
+            }
+
+            if (comboBox2.Items.Count > 0)
+            {
+                comboBox2.SelectedIndex = 0;
+            }
+        }
+
         private void RefreshAllViews()
         {
             // 1. Dispatch Tab
-            textBox1.Text = $"ALC-{(AppDatabase.DispatchHistory.Count + 1):D3}";
+            var dispatchList = AppDatabase.DispatchHistory;
+            textBox1.Text = $"ALC-{(dispatchList.Count + 1):D3}";
 
             comboBox1.Items.Clear();
             var pendingOrders = AppDatabase.VendorOrders.Where(o => o.OrderStatus == "Pending").ToList();
             foreach (var o in pendingOrders)
             {
-                comboBox1.Items.Add($"{o.OrderID} - {o.StallName} ({o.RequestedCrop})");
+                // Fix #7: Important details only (OrderID | Crop - RequestedWeight)
+                comboBox1.Items.Add($"{o.OrderID} | {o.RequestedCrop} - {o.RequestedWeight:N0} kg");
             }
-            if (comboBox1.Items.Count > 0) comboBox1.SelectedIndex = 0;
-
-            comboBox2.Items.Clear();
-            var approvedBatches = AppDatabase.Inventory
-                .Where(b => !b.IsCancelled && AppDatabase.GetBatchQciStatus(b.BatchID) == "Approved" && b.WeightKg > 0 && b.GetRemainingDays() > 0)
-                .ToList();
-
-            foreach (var b in approvedBatches)
+            if (comboBox1.Items.Count > 0)
             {
-                string grade = AppDatabase.GetBatchGrade(b.BatchID);
-                decimal srp = AppDatabase.GetBatchSRP(b.BatchID);
-                comboBox2.Items.Add($"{b.BatchID} - {b.Variety} ({grade} | SRP ₱{srp:N2}/kg | {b.GetRemainingDays()}d left)");
+                comboBox1.SelectedIndex = 0;
             }
-            if (comboBox2.Items.Count > 0) comboBox2.SelectedIndex = 0;
+            else
+            {
+                comboBox1.SelectedIndex = -1;
+                comboBox1.Text = string.Empty;
+            }
 
-            lblKpiDispatch.Text = $"  APPROVED BATCHES READY: {approvedBatches.Count}   |   PENDING VENDOR PREORDERS: {pendingOrders.Count}   |   TOTAL DISPATCHES: {AppDatabase.DispatchHistory.Count}";
+            FilterApprovedBatchesForSelectedOrder();
+
+            int totalApprovedReady = AppDatabase.Inventory.Count(b =>
+                !b.IsCancelled && AppDatabase.GetBatchQciStatus(b.BatchID) == "Approved" && b.WeightKg > 0 && b.GetRemainingDays() > 0);
+
+            lblKpiDispatch.Text = $"  APPROVED BATCHES READY: {totalApprovedReady}   |   PENDING VENDOR PREORDERS: {pendingOrders.Count}   |   TOTAL DISPATCHES: {dispatchList.Count}";
 
             dataGridView1.DataSource = null;
-            dataGridView1.DataSource = AppDatabase.DispatchHistory.ToList();
+            dataGridView1.DataSource = dispatchList;
             StyleGrid(dataGridView1);
 
             // 2. Quality Inspection Tab
-            textBox2.Text = $"QCI-{(AppDatabase.QCIHistory.Count + 1):D3}";
+            var qciList = AppDatabase.QCIHistory;
+            textBox2.Text = $"QCI-{(qciList.Count + 1):D3}";
 
             comboBox3.Items.Clear();
             var pendingBatches = AppDatabase.Inventory
@@ -442,36 +554,58 @@ namespace WinFormsApp1
             {
                 comboBox3.Items.Add($"{b.BatchID} - {b.Variety} ({b.Category} by @{b.FarmerUsername})");
             }
-            if (comboBox3.Items.Count > 0) comboBox3.SelectedIndex = 0;
+            if (comboBox3.Items.Count > 0)
+            {
+                comboBox3.SelectedIndex = 0;
+            }
+            else
+            {
+                comboBox3.SelectedIndex = -1;
+                comboBox3.Text = string.Empty;
+            }
 
-            lblKpiQci.Text = $"  BATCHES AWAITING QCI: {pendingBatches.Count}   |   COMPLETED INSPECTIONS: {AppDatabase.QCIHistory.Count}";
+            lblKpiQci.Text = $"  BATCHES AWAITING QCI: {pendingBatches.Count}   |   COMPLETED INSPECTIONS: {qciList.Count}";
 
             dataGridView2.DataSource = null;
-            dataGridView2.DataSource = AppDatabase.QCIHistory.ToList();
+            dataGridView2.DataSource = qciList;
             StyleGrid(dataGridView2);
+
+            if (dataGridView2.Columns["AdminUsername"] is DataGridViewColumn adminCol)
+            {
+                adminCol.DisplayIndex = dataGridView2.Columns.Count - 1;
+            }
 
             // 3. Payout History Tab
             RefreshPayoutGrid();
         }
-
         private void Button1_Click(object? sender, EventArgs e)
         {
-            if (comboBox1.SelectedItem == null || comboBox2.SelectedItem == null)
+            string orderSelection = GetComboText(comboBox1);
+            string batchSelection = GetComboText(comboBox2);
+
+            if (string.IsNullOrWhiteSpace(orderSelection) || string.IsNullOrWhiteSpace(batchSelection))
             {
-                MessageBox.Show("Select both a Pending Vendor Preorder and a QCI-Approved Inventory batch.", "Validation",
+                MessageBox.Show("Select both a Pending Vendor Preorder and a matching QCI-Approved Inventory batch.", "Validation",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
             try
             {
-                string orderId = comboBox1.SelectedItem.ToString()!.Split(' ')[0];
-                string invId = comboBox2.SelectedItem.ToString()!.Split(' ')[0];
+                string orderId = orderSelection.Split('|')[0].Trim();
+                string invId = batchSelection.Split('|')[0].Trim();
 
-                VendorPreOrder? order = AppDatabase.VendorOrders.FirstOrDefault(o => o.OrderID == orderId);
-                ProduceBatch? batch = AppDatabase.Inventory.FirstOrDefault(b => b.BatchID == invId);
+                VendorPreOrder? order = AppDatabase.VendorOrders.FirstOrDefault(o =>
+                    o.OrderID.Equals(orderId, StringComparison.OrdinalIgnoreCase) && o.OrderStatus == "Pending");
+                ProduceBatch? batch = AppDatabase.Inventory.FirstOrDefault(b =>
+                    b.BatchID.Equals(invId, StringComparison.OrdinalIgnoreCase));
 
-                if (order == null || batch == null) return;
+                if (order == null || batch == null)
+                {
+                    MessageBox.Show("Please select a valid Pending Order and Approved Batch from the dropdown list.", "Invalid Selection",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
 
                 bool success = _dispatchMatching.ProcessDispatch(batch, order, currentAdminUsername);
 
@@ -496,18 +630,25 @@ namespace WinFormsApp1
 
         private void ProcessInspection(bool isApproved)
         {
-            if (comboBox3.SelectedItem == null)
+            string invSelection = comboBox3.SelectedItem?.ToString() ?? comboBox3.Text;
+            if (string.IsNullOrWhiteSpace(invSelection))
             {
                 MessageBox.Show("No pending inventory batches selected.", "Notice", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            string invId = comboBox3.SelectedItem.ToString()!.Split(' ')[0];
-            ProduceBatch? batch = AppDatabase.Inventory.FirstOrDefault(b => b.BatchID == invId);
-            if (batch == null) return;
+            string invId = invSelection.Split(' ')[0].Trim();
+            ProduceBatch? batch = AppDatabase.Inventory.FirstOrDefault(b =>
+                b.BatchID.Equals(invId, StringComparison.OrdinalIgnoreCase));
+            if (batch == null)
+            {
+                MessageBox.Show("Select a valid Pending Inventory batch from the list.", "Invalid Selection",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
 
             int score = (int)numericUpDown2.Value;
-            string firmness = cmbFirmness.SelectedItem?.ToString() ?? "Firm";
+            string firmness = cmbFirmness.SelectedItem?.ToString() ?? cmbFirmness.Text ?? "Firm";
             decimal defectPct = nudDefectPercent.Value;
 
             string evaluatedGrade = AppDatabase.EvaluateQualityGrade(score, firmness, defectPct, out string basis);
@@ -538,7 +679,6 @@ namespace WinFormsApp1
                 rejectionReason
             );
 
-            // Reset QCI inputs for the next inspection
             numericUpDown2.Value = 92;
             cmbFirmness.SelectedIndex = 0;
             nudDefectPercent.Value = 0.0m;
@@ -586,22 +726,39 @@ namespace WinFormsApp1
             return prompt.ShowDialog() == DialogResult.OK ? txt.Text.Trim() : string.Empty;
         }
 
+        // Fix #9: Supports both Status dropdown filter and live text search on Farmer Payout History
         private void RefreshPayoutGrid()
         {
-            string filter = comboBox5.SelectedItem?.ToString() ?? "All";
-            var filteredList = filter == "All"
-                ? AppDatabase.PayoutLedgers.ToList()
-                : AppDatabase.PayoutLedgers.Where(p => p.PaymentStatus.Equals(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+            var allPayouts = AppDatabase.PayoutLedgers;
+            string statusFilter = (comboBox5.SelectedItem?.ToString() ?? comboBox5.Text ?? "All").Trim();
+            string search = txtPayoutSearch?.Text.Trim() ?? string.Empty;
+
+            var query = allPayouts.AsEnumerable();
+
+            if (!string.IsNullOrEmpty(statusFilter) && !statusFilter.Equals("All", StringComparison.OrdinalIgnoreCase))
+            {
+                query = query.Where(p => p.PaymentStatus.Contains(statusFilter, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                query = query.Where(p =>
+                    p.FarmerName.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    p.FarmerUsername.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    p.OrderId.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    p.AllocationId.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                    p.PayoutId.Contains(search, StringComparison.OrdinalIgnoreCase));
+            }
 
             dataGridView3.DataSource = null;
-            dataGridView3.DataSource = filteredList;
+            dataGridView3.DataSource = query.ToList();
             StyleGrid(dataGridView3);
 
-            decimal paidSum = AppDatabase.PayoutLedgers
+            decimal paidSum = allPayouts
                 .Where(p => p.PaymentStatus == "Paid")
                 .Sum(p => p.TotalAmount);
 
-            decimal pendingSum = AppDatabase.PayoutLedgers
+            decimal pendingSum = allPayouts
                 .Where(p => p.PaymentStatus == "Pending")
                 .Sum(p => p.TotalAmount);
 
@@ -623,9 +780,7 @@ namespace WinFormsApp1
                 return;
             }
 
-            payout.PaymentStatus = "Paid";
-            var farmer = AppDatabase.Farmers.FirstOrDefault(f => f.Username == payout.FarmerUsername);
-            farmer?.AddPayoutCredit(payout.TotalAmount);
+            AppDatabase.ReleaseFarmerPayout(payout);
 
             RefreshPayoutGrid();
             MessageBox.Show(
@@ -663,8 +818,16 @@ namespace WinFormsApp1
 
         private void Form12_Load(object sender, EventArgs e) { }
 
+        private void Form12_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
+            {
+                Application.Exit();
+            }
+        }
         private void button6_Click(object sender, EventArgs e)
         {
+            AppDatabase.CurrentUser = null;
             Form1 homeForm = new Form1();
             homeForm.Show();
             this.Hide();

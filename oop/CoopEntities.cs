@@ -10,12 +10,9 @@ namespace WinFormsApp1
         Admin
     }
 
-    // =========================================================================
-    // ENTITY BASE: UserAccount (Abstract)
-    // =========================================================================
-    // ================= IN FILE: CoopEntities.cs =================
     public abstract class UserAccount
     {
+        public int DbId { get; set; }
         public string Username { get; set; } = string.Empty;
         public string Name { get; set; } = string.Empty;
         public string Address { get; set; } = string.Empty;
@@ -33,6 +30,7 @@ namespace WinFormsApp1
         {
             LastLoginDate = DateTime.Now;
             IsActiveMember = true;
+            AppDatabase.UpdateUserLoginAndStatus(this);
         }
 
         public bool CheckInactivity(int maxInactiveDays = 90)
@@ -50,7 +48,7 @@ namespace WinFormsApp1
         public override UserRole Role => UserRole.Farmer;
         public string FarmName { get; set; } = string.Empty;
         public int YearsOfBeingAFarmer { get; set; } = 1;
-        public decimal CreditBalance { get; private set; }
+        public decimal CreditBalance { get; set; }
 
         public void AddPayoutCredit(decimal amount)
         {
@@ -71,12 +69,9 @@ namespace WinFormsApp1
         public string Department { get; set; } = "Operations";
     }
 
-    // =========================================================================
-    // ENTITY BASE: ProduceBatch (Abstract + 3-Crop Hierarchy)
-    // Note: QciStatus and Price are NOT stored here; they come from QCI.
-    // =========================================================================
     public abstract class ProduceBatch
     {
+        public int DbId { get; set; }
         public string BatchID { get; set; }
         public string FarmerUsername { get; set; }
         public string FarmerName { get; set; }
@@ -158,11 +153,9 @@ namespace WinFormsApp1
         public override int ShelfLifeDays => MoisturePercent <= 14.0m ? 180 : 60;
     }
 
-    // =========================================================================
-    // TRANSACTION, QCI & LEDGER ENTITIES
-    // =========================================================================
     public class VendorPreOrder
     {
+        public int DbId { get; set; }
         public string OrderID { get; set; } = string.Empty;
         public string VendorUsername { get; set; } = string.Empty;
         public string StallName { get; set; } = string.Empty;
@@ -185,25 +178,25 @@ namespace WinFormsApp1
         }
     }
 
-    // ================= IN FILE: CoopEntities.cs =================
     public class QCInspectionRecord
     {
+        public int DbId { get; set; }
         public string InspectionId { get; set; } = string.Empty;
         public string InventoryId { get; set; } = string.Empty;
-        public string AdminUsername { get; set; } = string.Empty;
         public int VisualScore { get; set; }
         public string FirmnessCheck { get; set; } = "Firm";
         public decimal DefectSpoilagePercent { get; set; } = 0m;
-        public string Status { get; set; } = "Approved"; // Approved or Rejected
-        public string AssignedGrade { get; set; } = string.Empty; // Grade A, Grade B, Grade C, Rejected
+        public string Status { get; set; } = "Approved";
+        public string AssignedGrade { get; set; } = string.Empty;
         public decimal SuggestedRetailPrice { get; set; }
         public string RejectionReason { get; set; } = string.Empty;
         public DateTime InspectedAt { get; set; } = DateTime.Now;
+        public string AdminUsername { get; set; } = string.Empty; // Placed last so it appears on the far right
     }
 
-    // Weight removed from Dispatch record (Revision #27)
     public class DispatchAllocationRecord
     {
+        public int DbId { get; set; }
         public string AllocationId { get; set; } = string.Empty;
         public string InventoryId { get; set; } = string.Empty;
         public string OrderId { get; set; } = string.Empty;
@@ -213,6 +206,7 @@ namespace WinFormsApp1
 
     public class FarmerPayoutLedger
     {
+        public int DbId { get; set; }
         public string PayoutId { get; set; } = string.Empty;
         public string AllocationId { get; set; } = string.Empty;
         public string FarmerUsername { get; set; } = string.Empty;

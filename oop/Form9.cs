@@ -125,8 +125,7 @@ namespace WinFormsApp1
             }
 
             string tempPassword = AppDatabase.GenerateTemporaryPassword();
-            matchedUser.Password = tempPassword;
-            matchedUser.MustChangePassword = true;
+            AppDatabase.UpdateUserPassword(matchedUser, tempPassword, true);
 
             MessageBox.Show(
                 $"Username '{matchedUser.Username}' verified!\n\n" +

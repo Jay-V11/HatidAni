@@ -5,6 +5,7 @@ namespace WinFormsApp1
         public Form1()
         {
             InitializeComponent();
+            this.FormClosed += (s, e) => { if (Application.OpenForms.Cast<Form>().All(f => !f.Visible)) Application.Exit(); };
         }
 
         private void button1_Click(object sender, EventArgs e)

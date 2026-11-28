@@ -3,14 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using MySql.Data.MySqlClient;
 
 namespace WinFormsApp1
 {
     public class BaseTransactionForm : Form
     {
-        public virtual void ProcessSubmit()
-        {
-        }
+        public virtual void ProcessSubmit() { }
     }
 
     public class CoopRepository
@@ -18,65 +17,45 @@ namespace WinFormsApp1
         public bool SaveProduceBatch(ProduceBatch batch)
         {
             if (batch == null) return false;
-            if (!AppDatabase.Inventory.Any(b => b.BatchID == batch.BatchID))
-            {
-                AppDatabase.Inventory.Add(batch);
-            }
+            AppDatabase.InsertOrUpdateBatch(batch);
             return true;
         }
 
         public bool SaveVendorOrder(VendorPreOrder order)
         {
             if (order == null) return false;
-            if (!AppDatabase.VendorOrders.Any(o => o.OrderID == order.OrderID))
-            {
-                AppDatabase.VendorOrders.Add(order);
-            }
+            AppDatabase.InsertVendorOrder(order);
             return true;
         }
 
         public bool SaveAllocations(DispatchAllocationRecord allocation, FarmerPayoutLedger payout)
         {
             if (allocation == null || payout == null) return false;
-            AppDatabase.DispatchHistory.Add(allocation);
-            AppDatabase.PayoutLedgers.Add(payout);
+            AppDatabase.InsertDispatchAndPayout(allocation, payout);
             return true;
         }
 
         public int RemoveInactiveMembers(int maxInactiveDays = 90)
         {
-            foreach (var f in AppDatabase.Farmers) f.CheckInactivity(maxInactiveDays);
-            foreach (var v in AppDatabase.Vendors) v.CheckInactivity(maxInactiveDays);
+            var farmers = AppDatabase.Farmers;
+            var vendors = AppDatabase.Vendors;
+            int deactivated = 0;
 
-            var inactiveFarmers = AppDatabase.Farmers
-                .Where(f => !f.IsActiveMember)
-                .Select(f => f.Username)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            var inactiveVendors = AppDatabase.Vendors
-                .Where(v => !v.IsActiveMember)
-                .Select(v => v.Username)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            int removedCount = AppDatabase.Farmers.RemoveAll(f => !f.IsActiveMember)
-                             + AppDatabase.Vendors.RemoveAll(v => !v.IsActiveMember);
-
-            if (inactiveFarmers.Count > 0)
+            foreach (var f in farmers)
             {
-                foreach (var batch in AppDatabase.Inventory.Where(b =>
-                    inactiveFarmers.Contains(b.FarmerUsername) &&
-                    AppDatabase.GetBatchQciStatus(b.BatchID) == "Pending"))
+                if (!f.CheckInactivity(maxInactiveDays))
                 {
-                    batch.CancelBatch("Purged due to farmer account inactivity.");
+                    AppDatabase.DeactivateUser(f);
+                    deactivated++;
                 }
             }
 
-            if (inactiveVendors.Count > 0)
+            foreach (var v in vendors)
             {
-                foreach (var order in AppDatabase.VendorOrders.Where(o =>
-                    inactiveVendors.Contains(o.VendorUsername) && o.OrderStatus == "Pending"))
+                if (!v.CheckInactivity(maxInactiveDays))
                 {
-                    order.CancelOrder("Cancelled due to vendor account inactivity.");
+                    AppDatabase.DeactivateUser(v);
+                    deactivated++;
                 }
             }
 
@@ -85,7 +64,7 @@ namespace WinFormsApp1
                 AppDatabase.CurrentUser = null;
             }
 
-            return removedCount;
+            return deactivated;
         }
     }
 
@@ -128,11 +107,8 @@ namespace WinFormsApp1
                 ? AppDatabase.ComputeSRPByGrade(batch.Category, evaluatedGrade)
                 : 0m;
 
-            _repository.SaveProduceBatch(batch);
-
             var record = new QCInspectionRecord
             {
-                InspectionId = $"QCI-{(AppDatabase.QCIHistory.Count + 1):D3}",
                 InventoryId = batch.BatchID,
                 AdminUsername = adminUsername,
                 VisualScore = visualScore,
@@ -145,7 +121,7 @@ namespace WinFormsApp1
                 InspectedAt = DateTime.Now
             };
 
-            AppDatabase.QCIHistory.Add(record);
+            AppDatabase.InsertQciRecord(batch, record);
             return record;
         }
     }
@@ -171,6 +147,9 @@ namespace WinFormsApp1
             if (qci == null || qci.Status != "Approved" || batch.IsCancelled)
                 throw new InvalidOperationException("Only QCI-Approved, active batches can be dispatched.");
 
+            if (!batch.Variety.Equals(order.RequestedCrop, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Crop mismatch: Order requests '{order.RequestedCrop}', but selected batch is '{batch.Variety}'.");
+
             if (order.RequestedWeight <= 0 || order.RequestedWeight > batch.WeightKg)
                 throw new InvalidOperationException($"Insufficient batch stock ({batch.WeightKg} kg available for {order.RequestedWeight} kg preorder).");
 
@@ -179,14 +158,10 @@ namespace WinFormsApp1
 
             DaPriceBenchmark = qci.SuggestedRetailPrice;
             batch.WeightKg -= order.RequestedWeight;
-
-            AllocationId = $"ALC-{(AppDatabase.DispatchHistory.Count + 1):D3}";
-            order.AllocationId = AllocationId;
             order.OrderStatus = "Allocated";
 
             var allocation = new DispatchAllocationRecord
             {
-                AllocationId = AllocationId,
                 InventoryId = batch.BatchID,
                 OrderId = order.OrderID,
                 AdminUsername = adminUsername,
@@ -196,8 +171,6 @@ namespace WinFormsApp1
             decimal totalPayout = Math.Round(order.RequestedWeight * DaPriceBenchmark, 2);
             var payout = new FarmerPayoutLedger
             {
-                PayoutId = $"PAY-{(901 + AppDatabase.PayoutLedgers.Count)}",
-                AllocationId = AllocationId,
                 FarmerUsername = batch.FarmerUsername,
                 FarmerName = batch.FarmerName,
                 PayerUsername = adminUsername,
@@ -206,129 +179,705 @@ namespace WinFormsApp1
                 PaymentStatus = "Pending"
             };
 
-            return _repository.SaveAllocations(allocation, payout);
+            bool ok = _repository.SaveAllocations(allocation, payout);
+            AllocationId = allocation.AllocationId;
+            order.AllocationId = allocation.AllocationId;
+            return ok;
         }
     }
 
     // =========================================================================
-    // CENTRAL IN-MEMORY DATABASE
+    // MYSQL DATABASE LAYER (Replaces In-Memory Placeholders)
     // =========================================================================
     public static class AppDatabase
     {
+        public static string ConnectionString { get; set; } =
+            "Server=localhost;Port=3306;Database=PROJECT;Uid=root;Pwd=123456789;";
+
         public static UserAccount? CurrentUser { get; set; }
 
-        public static List<Farmer> Farmers { get; } = new List<Farmer>
+        // Persistent Vendor Cart across ShopForm <-> CheckoutForm navigation (BatchID -> QuantityKg)
+        public static Dictionary<string, int> VendorCart { get; } =
+            new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+        private static MySqlConnection OpenConnection()
         {
-            new Farmer
+            var conn = new MySqlConnection(ConnectionString);
+            conn.Open();
+            return conn;
+        }
+
+        private static int ParseNumericId(string formattedId, string prefix)
+        {
+            if (string.IsNullOrWhiteSpace(formattedId)) return 0;
+            string digits = formattedId.Replace(prefix, "", StringComparison.OrdinalIgnoreCase).Trim();
+            return int.TryParse(digits, out int val) ? val : 0;
+        }
+
+        // =====================================================================
+        // LIVE MYSQL QUERIES (Farmers, Vendors, Admins, Inventory, QCI, Orders, Dispatch, Payouts)
+        // =====================================================================
+        public static List<Farmer> Farmers
+        {
+            get
             {
-                Username = "farmer1",
-                Name = "Jobert Austria",
-                FarmName = "Austria Family Farm",
-                Address = "14 Santiago St. Valenzuela City",
-                ContactNo = "09223513455",
-                Email = "austriajobert@gmail.com",
-                YearsOfBeingAFarmer = 12,
-                Password = "Password123",
-                BackupPassword = "BK-FARMER1",
-                LastLoginDate = DateTime.Now,
-                IsActiveMember = true
+                var list = new List<Farmer>();
+                using var conn = OpenConnection();
+                using var cmd = new MySqlCommand(
+                    "SELECT farmer_id, username, name, email, password, backup_password, contact_no, farm_name, location, years_farming, credit_balance, must_change_password, is_active, last_online FROM farmer WHERE is_active = 1",
+                    conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    list.Add(new Farmer
+                    {
+                        DbId = r.GetInt32("farmer_id"),
+                        Username = r.GetString("username"),
+                        Name = r.GetString("name"),
+                        Email = r.GetString("email"),
+                        Password = r.GetString("password"),
+                        BackupPassword = r.GetString("backup_password"),
+                        ContactNo = r.GetString("contact_no"),
+                        FarmName = r.GetString("farm_name"),
+                        Address = r.GetString("location"),
+                        YearsOfBeingAFarmer = r.GetInt32("years_farming"),
+                        CreditBalance = r.GetDecimal("credit_balance"),
+                        MustChangePassword = r.GetBoolean("must_change_password"),
+                        IsActiveMember = r.GetBoolean("is_active"),
+                        LastLoginDate = r.GetDateTime("last_online")
+                    });
+                }
+                return list;
             }
-        };
+        }
 
-        public static List<Vendor> Vendors { get; } = new List<Vendor>
+        public static List<Vendor> Vendors
         {
-            new Vendor
+            get
             {
-                Username = "vendor1",
-                Name = "Tobias Panget",
-                StallName = "Toby's Fresh Produce Stall",
-                MarketLocation = "Quezon City Central Market",
-                Address = "Unit 3, 123 Kalayaan Ave, Quezon City",
-                ContactNo = "09175550101",
-                Email = "tobias.panget@gmail.com",
-                Password = "Password123",
-                BackupPassword = "BK-VENDOR1",
-                LastLoginDate = DateTime.Now,
-                IsActiveMember = true
+                var list = new List<Vendor>();
+                using var conn = OpenConnection();
+                using var cmd = new MySqlCommand(
+                    "SELECT vendor_id, username, name, email, password, backup_password, contact_no, market_location, stall_name, must_change_password, is_active, last_online FROM vendor WHERE is_active = 1",
+                    conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    string loc = r.GetString("market_location");
+                    list.Add(new Vendor
+                    {
+                        DbId = r.GetInt32("vendor_id"),
+                        Username = r.GetString("username"),
+                        Name = r.GetString("name"),
+                        Email = r.GetString("email"),
+                        Password = r.GetString("password"),
+                        BackupPassword = r.GetString("backup_password"),
+                        ContactNo = r.GetString("contact_no"),
+                        MarketLocation = loc,
+                        Address = loc,
+                        StallName = r.GetString("stall_name"),
+                        MustChangePassword = r.GetBoolean("must_change_password"),
+                        IsActiveMember = r.GetBoolean("is_active"),
+                        LastLoginDate = r.GetDateTime("last_online")
+                    });
+                }
+                return list;
             }
-        };
+        }
 
-        public static List<Admin> Admins { get; } = new List<Admin>
+        public static List<Admin> Admins
         {
-            new Admin
+            get
             {
-                Username = "admin",
-                Name = "Khabib Nurmagovedov",
-                Department = "System Operations & Logistics",
-                Address = "14, Schlovic Dagestan",
-                ContactNo = "09000000000",
-                Email = "admin@hatidani.com",
-                Password = "AdminPassword123",
-                BackupPassword = "BK-ADMIN01",
-                LastLoginDate = DateTime.Now,
-                IsActiveMember = true
+                var list = new List<Admin>();
+                using var conn = OpenConnection();
+                using var cmd = new MySqlCommand(
+                    "SELECT admin_id, username, name, email, password, backup_password, contact_no, address, department, must_change_password, is_active, last_online FROM admin WHERE is_active = 1",
+                    conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    list.Add(new Admin
+                    {
+                        DbId = r.GetInt32("admin_id"),
+                        Username = r.GetString("username"),
+                        Name = r.GetString("name"),
+                        Email = r.GetString("email"),
+                        Password = r.GetString("password"),
+                        BackupPassword = r.GetString("backup_password"),
+                        ContactNo = r.GetString("contact_no"),
+                        Address = r.GetString("address"),
+                        Department = r.GetString("department"),
+                        MustChangePassword = r.GetBoolean("must_change_password"),
+                        IsActiveMember = r.GetBoolean("is_active"),
+                        LastLoginDate = r.GetDateTime("last_online")
+                    });
+                }
+                return list;
             }
-        };
+        }
 
-        public static List<ProduceBatch> Inventory { get; } = new List<ProduceBatch>
+        public static List<ProduceBatch> Inventory
         {
-            new PerishableCrop("INV-101", "farmer1", "Jobert Austria", "Chinese Cabbage (Pechay)", 150m, DateTime.Now.AddDays(-1), 6),
-            new RootCrop("INV-102", "farmer1", "Jobert Austria", "Sweet Potato (Kamote)", 350m, DateTime.Now.AddDays(-2), true),
-            new GrainCrop("INV-103", "farmer1", "Jobert Austria", "Mung Beans (Monggo)", 210m, DateTime.Now, 12.0m)
-        };
+            get
+            {
+                var list = new List<ProduceBatch>();
+                using var conn = OpenConnection();
+                const string sql = @"
+                    SELECT i.inventory_id, f.username AS farmer_username, f.name AS farmer_name,
+                           i.crop_type, i.variety_name, i.weight, i.harvest_date,
+                           i.shelf_life_days, i.is_cured, i.moisture_percent,
+                           i.is_cancelled, i.cancellation_reason
+                    FROM inventory i
+                    JOIN farmer f ON i.farmer_id = f.farmer_id
+                    ORDER BY i.inventory_id ASC";
+                using var cmd = new MySqlCommand(sql, conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    int invId = r.GetInt32("inventory_id");
+                    string batchId = $"INV-{invId}";
+                    string fUser = r.GetString("farmer_username");
+                    string fName = r.GetString("farmer_name");
+                    string cropType = r.GetString("crop_type");
+                    string variety = r.GetString("variety_name");
+                    decimal weight = r.GetDecimal("weight");
+                    DateTime harvestDate = r.GetDateTime("harvest_date");
+                    int shelfLife = r.GetInt32("shelf_life_days");
 
-        public static List<QCInspectionRecord> QCIHistory { get; } = new List<QCInspectionRecord>
-        {
-            new QCInspectionRecord
-            {
-                InspectionId = "QCI-001",
-                InventoryId = "INV-101",
-                AdminUsername = "admin",
-                VisualScore = 95,
-                FirmnessCheck = "Firm",
-                DefectSpoilagePercent = 2.0m,
-                Status = "Approved",
-                AssignedGrade = "Grade A",
-                SuggestedRetailPrice = 60.00m,
-                InspectedAt = DateTime.Now.AddDays(-1)
-            },
-            new QCInspectionRecord
-            {
-                InspectionId = "QCI-002",
-                InventoryId = "INV-102",
-                AdminUsername = "admin",
-                VisualScore = 92,
-                FirmnessCheck = "Firm",
-                DefectSpoilagePercent = 3.0m,
-                Status = "Approved",
-                AssignedGrade = "Grade A",
-                SuggestedRetailPrice = 50.00m,
-                InspectedAt = DateTime.Now.AddDays(-1)
+                    ProduceBatch batch = cropType switch
+                    {
+                        "Root Crops" => new RootCrop(
+                            batchId, fUser, fName, variety, weight, harvestDate,
+                            !r.IsDBNull(r.GetOrdinal("is_cured")) && r.GetBoolean("is_cured")),
+                        "Grains" => new GrainCrop(
+                            batchId, fUser, fName, variety, weight, harvestDate,
+                            r.IsDBNull(r.GetOrdinal("moisture_percent")) ? 12.0m : r.GetDecimal("moisture_percent")),
+                        _ => new PerishableCrop(batchId, fUser, fName, variety, weight, harvestDate, shelfLife)
+                    };
+
+                    batch.DbId = invId;
+                    batch.IsCancelled = r.GetBoolean("is_cancelled");
+                    batch.CancellationReason = r.IsDBNull(r.GetOrdinal("cancellation_reason"))
+                   ? string.Empty
+                   : r.GetString("cancellation_reason");
+                    list.Add(batch);
+                }
+                return list;
             }
-        };
+        }
 
-        public static List<VendorPreOrder> VendorOrders { get; } = new List<VendorPreOrder>
+        public static List<QCInspectionRecord> QCIHistory
         {
-            new VendorPreOrder
+            get
             {
-                OrderID = "ORD-501",
-                VendorUsername = "vendor1",
-                StallName = "Toby's Fresh Produce Stall",
-                RequestedCrop = "Chinese Cabbage (Pechay)",
-                RequestedWeight = 50m,
-                UnitPrice = 60.00m,
-                TotalAmount = 3000.00m,
-                PaymentTerm = "COD",
-                DateOrdered = DateTime.Now.AddDays(-1),
-                Eta = DateTime.Now.AddDays(1),
-                OrderStatus = "Pending",
-                PaymentStatus = "COD - On Delivery"
+                var list = new List<QCInspectionRecord>();
+                using var conn = OpenConnection();
+                const string sql = @"
+                    SELECT q.inspection_id, q.inventory_id, a.username AS admin_username,
+                           q.visual_score, q.firmness_check, q.defect_spoilage_percent,
+                           q.QCI_status, q.quality_grade, q.suggested_retail_price,
+                           q.review, q.inspected_at
+                    FROM qcinspection q
+                    JOIN admin a ON q.admin_id = a.admin_id
+                    ORDER BY q.inspection_id ASC";
+                using var cmd = new MySqlCommand(sql, conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    int inspId = r.GetInt32("inspection_id");
+                    list.Add(new QCInspectionRecord
+                    {
+                        DbId = inspId,
+                        InspectionId = $"QCI-{inspId:D3}",
+                        InventoryId = $"INV-{r.GetInt32("inventory_id")}",
+                        AdminUsername = r.GetString("admin_username"),
+                        VisualScore = r.GetInt32("visual_score"),
+                        FirmnessCheck = r.GetString("firmness_check"),
+                        DefectSpoilagePercent = r.GetDecimal("defect_spoilage_percent"),
+                        Status = r.GetString("QCI_status"),
+                        AssignedGrade = r.GetString("quality_grade"),
+                        SuggestedRetailPrice = r.GetDecimal("suggested_retail_price"),
+                        RejectionReason = r.IsDBNull(r.GetOrdinal("review"))
+                            ? string.Empty
+                            : r.GetString("review"),
+                        InspectedAt = r.GetDateTime("inspected_at")
+                    });
+                }
+                return list;
             }
-        };
+        }
 
-        public static List<DispatchAllocationRecord> DispatchHistory { get; } = new List<DispatchAllocationRecord>();
+        public static List<VendorPreOrder> VendorOrders
+        {
+            get
+            {
+                var list = new List<VendorPreOrder>();
+                using var conn = OpenConnection();
+                const string sql = @"
+                    SELECT o.order_id, v.username AS vendor_username, v.stall_name,
+                           o.requested_crop, o.requested_weight, o.unit_price, o.total_amount,
+                           o.payment_term, o.date_ordered, o.eta, o.order_status, o.payment_status,
+                           o.cancellation_reason,
+                           (SELECT detail_id FROM order_details od WHERE od.order_id = o.order_id LIMIT 1) AS detail_id
+                    FROM orders o
+                    JOIN vendor v ON o.vendor_id = v.vendor_id
+                    ORDER BY o.order_id ASC";
+                using var cmd = new MySqlCommand(sql, conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    int ordId = r.GetInt32("order_id");
+                    int? detId = r.IsDBNull(r.GetOrdinal("detail_id")) ? null : r.GetInt32("detail_id");
+                    list.Add(new VendorPreOrder
+                    {
+                        DbId = ordId,
+                        OrderID = $"ORD-{ordId}",
+                        VendorUsername = r.GetString("vendor_username"),
+                        StallName = r.GetString("stall_name"),
+                        RequestedCrop = r.GetString("requested_crop"),
+                        RequestedWeight = r.GetDecimal("requested_weight"),
+                        UnitPrice = r.GetDecimal("unit_price"),
+                        TotalAmount = r.GetDecimal("total_amount"),
+                        PaymentTerm = r.GetString("payment_term"),
+                        DateOrdered = r.GetDateTime("date_ordered"),
+                        Eta = r.GetDateTime("eta"),
+                        OrderStatus = r.GetString("order_status"),
+                        PaymentStatus = r.GetString("payment_status"),
+                        CancellationReason = r.IsDBNull(r.GetOrdinal("cancellation_reason"))
+                            ? string.Empty
+                            : r.GetString("cancellation_reason"),
+                        AllocationId = detId.HasValue ? $"ALC-{detId.Value:D3}" : string.Empty
+                    });
+                }
+                return list;
+            }
+        }
 
-        public static List<FarmerPayoutLedger> PayoutLedgers { get; } = new List<FarmerPayoutLedger>();
+        public static List<DispatchAllocationRecord> DispatchHistory
+        {
+            get
+            {
+                var list = new List<DispatchAllocationRecord>();
+                using var conn = OpenConnection();
+                const string sql = @"
+                    SELECT od.detail_id, od.inventory_id, od.order_id, a.username AS admin_username, od.dispatched_at
+                    FROM order_details od
+                    JOIN admin a ON od.admin_id = a.admin_id
+                    ORDER BY od.detail_id ASC";
+                using var cmd = new MySqlCommand(sql, conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    int detId = r.GetInt32("detail_id");
+                    list.Add(new DispatchAllocationRecord
+                    {
+                        DbId = detId,
+                        AllocationId = $"ALC-{detId:D3}",
+                        InventoryId = $"INV-{r.GetInt32("inventory_id")}",
+                        OrderId = $"ORD-{r.GetInt32("order_id")}",
+                        AdminUsername = r.GetString("admin_username"),
+                        DispatchedAt = r.GetDateTime("dispatched_at")
+                    });
+                }
+                return list;
+            }
+        }
+
+        public static List<FarmerPayoutLedger> PayoutLedgers
+        {
+            get
+            {
+                var list = new List<FarmerPayoutLedger>();
+                using var conn = OpenConnection();
+                const string sql = @"
+                    SELECT p.payment_id, p.detail_id, f.username AS farmer_username, f.name AS farmer_name,
+                           a.username AS payer_username, od.order_id, p.total_amount, p.payment_status
+                    FROM payment p
+                    JOIN farmer f ON p.farmer_id = f.farmer_id
+                    JOIN admin a ON p.admin_id = a.admin_id
+                    JOIN order_details od ON p.detail_id = od.detail_id
+                    ORDER BY p.payment_id ASC";
+                using var cmd = new MySqlCommand(sql, conn);
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    int payId = r.GetInt32("payment_id");
+                    list.Add(new FarmerPayoutLedger
+                    {
+                        DbId = payId,
+                        PayoutId = $"PAY-{payId}",
+                        AllocationId = $"ALC-{r.GetInt32("detail_id"):D3}",
+                        FarmerUsername = r.GetString("farmer_username"),
+                        FarmerName = r.GetString("farmer_name"),
+                        PayerUsername = r.GetString("payer_username"),
+                        OrderId = $"ORD-{r.GetInt32("order_id")}",
+                        TotalAmount = r.GetDecimal("total_amount"),
+                        PaymentStatus = r.GetString("payment_status")
+                    });
+                }
+                return list;
+            }
+        }
+
+        // =====================================================================
+        // WRITE / MUTATION OPERATIONS (MySQL INSERT / UPDATE)
+        // =====================================================================
+        public static void RegisterFarmer(Farmer farmer)
+        {
+            using var conn = OpenConnection();
+            const string sql = @"
+                INSERT INTO farmer (username, name, email, password, backup_password, contact_no, farm_name, location, years_farming, last_online)
+                VALUES (@u, @n, @e, @p, @bp, @c, @fn, @loc, @yrs, NOW())";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@u", farmer.Username);
+            cmd.Parameters.AddWithValue("@n", farmer.Name);
+            cmd.Parameters.AddWithValue("@e", farmer.Email);
+            cmd.Parameters.AddWithValue("@p", farmer.Password);
+            cmd.Parameters.AddWithValue("@bp", farmer.BackupPassword);
+            cmd.Parameters.AddWithValue("@c", farmer.ContactNo);
+            cmd.Parameters.AddWithValue("@fn", farmer.FarmName);
+            cmd.Parameters.AddWithValue("@loc", farmer.Address);
+            cmd.Parameters.AddWithValue("@yrs", farmer.YearsOfBeingAFarmer);
+            cmd.ExecuteNonQuery();
+            farmer.DbId = (int)cmd.LastInsertedId;
+        }
+
+        public static void RegisterVendor(Vendor vendor)
+        {
+            using var conn = OpenConnection();
+            const string sql = @"
+                INSERT INTO vendor (username, name, email, password, backup_password, contact_no, market_location, stall_name, last_online)
+                VALUES (@u, @n, @e, @p, @bp, @c, @loc, @sn, NOW())";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@u", vendor.Username);
+            cmd.Parameters.AddWithValue("@n", vendor.Name);
+            cmd.Parameters.AddWithValue("@e", vendor.Email);
+            cmd.Parameters.AddWithValue("@p", vendor.Password);
+            cmd.Parameters.AddWithValue("@bp", vendor.BackupPassword);
+            cmd.Parameters.AddWithValue("@c", vendor.ContactNo);
+            cmd.Parameters.AddWithValue("@loc", vendor.MarketLocation);
+            cmd.Parameters.AddWithValue("@sn", vendor.StallName);
+            cmd.ExecuteNonQuery();
+            vendor.DbId = (int)cmd.LastInsertedId;
+        }
+
+        public static void UpdateUserLoginAndStatus(UserAccount user)
+        {
+            string table = user.Role switch
+            {
+                UserRole.Farmer => "farmer",
+                UserRole.Vendor => "vendor",
+                _ => "admin"
+            };
+            using var conn = OpenConnection();
+            using var cmd = new MySqlCommand(
+                $"UPDATE {table} SET last_online = @lo, is_active = @act WHERE username = @u", conn);
+            cmd.Parameters.AddWithValue("@lo", user.LastLoginDate);
+            cmd.Parameters.AddWithValue("@act", user.IsActiveMember ? 1 : 0);
+            cmd.Parameters.AddWithValue("@u", user.Username);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void DeactivateUser(UserAccount user)
+        {
+            user.IsActiveMember = false;
+            UpdateUserLoginAndStatus(user);
+        }
+
+        public static void UpdateUserPassword(UserAccount user, string newPassword, bool mustChange)
+        {
+            user.Password = newPassword;
+            user.MustChangePassword = mustChange;
+
+            string table = user.Role switch
+            {
+                UserRole.Farmer => "farmer",
+                UserRole.Vendor => "vendor",
+                _ => "admin"
+            };
+            using var conn = OpenConnection();
+            using var cmd = new MySqlCommand(
+                $"UPDATE {table} SET password = @p, must_change_password = @mc WHERE username = @u", conn);
+            cmd.Parameters.AddWithValue("@p", newPassword);
+            cmd.Parameters.AddWithValue("@mc", mustChange ? 1 : 0);
+            cmd.Parameters.AddWithValue("@u", user.Username);
+            cmd.ExecuteNonQuery();
+        }
+
+        public static void SaveUserProfile(UserAccount user)
+        {
+            using var conn = OpenConnection();
+            if (user is Farmer f)
+            {
+                const string sql = @"
+                    UPDATE farmer
+                    SET name = @n, farm_name = @fn, location = @loc, contact_no = @c, email = @e, password = @p
+                    WHERE username = @u";
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@n", f.Name);
+                cmd.Parameters.AddWithValue("@fn", f.FarmName);
+                cmd.Parameters.AddWithValue("@loc", f.Address);
+                cmd.Parameters.AddWithValue("@c", f.ContactNo);
+                cmd.Parameters.AddWithValue("@e", f.Email);
+                cmd.Parameters.AddWithValue("@p", f.Password);
+                cmd.Parameters.AddWithValue("@u", f.Username);
+                cmd.ExecuteNonQuery();
+            }
+            else if (user is Vendor v)
+            {
+                const string sql = @"
+                    UPDATE vendor
+                    SET name = @n, stall_name = @sn, market_location = @loc, contact_no = @c, email = @e, password = @p
+                    WHERE username = @u";
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@n", v.Name);
+                cmd.Parameters.AddWithValue("@sn", v.StallName);
+                cmd.Parameters.AddWithValue("@loc", v.MarketLocation);
+                cmd.Parameters.AddWithValue("@c", v.ContactNo);
+                cmd.Parameters.AddWithValue("@e", v.Email);
+                cmd.Parameters.AddWithValue("@p", v.Password);
+                cmd.Parameters.AddWithValue("@u", v.Username);
+                cmd.ExecuteNonQuery();
+            }
+            else if (user is Admin a)
+            {
+                const string sql = @"
+                    UPDATE admin
+                    SET name = @n, department = @dep, address = @addr, contact_no = @c, email = @e, password = @p
+                    WHERE username = @u";
+                using var cmd = new MySqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@n", a.Name);
+                cmd.Parameters.AddWithValue("@dep", a.Department);
+                cmd.Parameters.AddWithValue("@addr", a.Address);
+                cmd.Parameters.AddWithValue("@c", a.ContactNo);
+                cmd.Parameters.AddWithValue("@e", a.Email);
+                cmd.Parameters.AddWithValue("@p", a.Password);
+                cmd.Parameters.AddWithValue("@u", a.Username);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public static void InsertOrUpdateBatch(ProduceBatch batch)
+        {
+            using var conn = OpenConnection();
+            int existingId = ParseNumericId(batch.BatchID, "INV-");
+
+            if (existingId > 0 && batch.DbId > 0)
+            {
+                const string upd = @"
+                    UPDATE inventory
+                    SET weight = @w, is_cancelled = @ic, cancellation_reason = @cr
+                    WHERE inventory_id = @id";
+                using var cmd = new MySqlCommand(upd, conn);
+                cmd.Parameters.AddWithValue("@w", batch.WeightKg);
+                cmd.Parameters.AddWithValue("@ic", batch.IsCancelled ? 1 : 0);
+                cmd.Parameters.AddWithValue("@cr", batch.CancellationReason);
+                cmd.Parameters.AddWithValue("@id", batch.DbId);
+                cmd.ExecuteNonQuery();
+                return;
+            }
+
+            const string sql = @"
+                INSERT INTO inventory (farmer_id, crop_type, variety_name, weight, harvest_date, expiry_date, shelf_life_days, is_cured, moisture_percent, prices)
+                VALUES (
+                    (SELECT farmer_id FROM farmer WHERE username = @fu LIMIT 1),
+                    @ct, @vn, @w, @hd, @ed, @sl, @cured, @moist, 0.00
+                )";
+            using var insCmd = new MySqlCommand(sql, conn);
+            insCmd.Parameters.AddWithValue("@fu", batch.FarmerUsername);
+            insCmd.Parameters.AddWithValue("@ct", batch.Category);
+            insCmd.Parameters.AddWithValue("@vn", batch.Variety);
+            insCmd.Parameters.AddWithValue("@w", batch.WeightKg);
+            insCmd.Parameters.AddWithValue("@hd", batch.HarvestDate.Date);
+            insCmd.Parameters.AddWithValue("@ed", batch.ExpiryDate.Date);
+            insCmd.Parameters.AddWithValue("@sl", batch.ShelfLifeDays);
+            insCmd.Parameters.AddWithValue("@cured", batch is RootCrop rc ? (rc.IsCured ? 1 : 0) : DBNull.Value);
+            insCmd.Parameters.AddWithValue("@moist", batch is GrainCrop gc ? gc.MoisturePercent : DBNull.Value);
+            insCmd.ExecuteNonQuery();
+
+            batch.DbId = (int)insCmd.LastInsertedId;
+            batch.BatchID = $"INV-{batch.DbId}";
+        }
+
+        public static void InsertQciRecord(ProduceBatch batch, QCInspectionRecord record)
+        {
+            using var conn = OpenConnection();
+            using var tx = conn.BeginTransaction();
+
+            int invId = ParseNumericId(batch.BatchID, "INV-");
+
+            const string insQci = @"
+                INSERT INTO qcinspection (inventory_id, admin_id, quality_grade, visual_score, firmness_check, defect_spoilage_percent, QCI_status, suggested_retail_price, review, inspected_at)
+                VALUES (
+                    @invId,
+                    (SELECT admin_id FROM admin WHERE username = @au LIMIT 1),
+                    @grade, @score, @firm, @defect, @status, @srp, @rev, @at
+                )";
+            using (var cmd = new MySqlCommand(insQci, conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@invId", invId);
+                cmd.Parameters.AddWithValue("@au", record.AdminUsername);
+                cmd.Parameters.AddWithValue("@grade", record.AssignedGrade);
+                cmd.Parameters.AddWithValue("@score", record.VisualScore);
+                cmd.Parameters.AddWithValue("@firm", record.FirmnessCheck);
+                cmd.Parameters.AddWithValue("@defect", record.DefectSpoilagePercent);
+                cmd.Parameters.AddWithValue("@status", record.Status);
+                cmd.Parameters.AddWithValue("@srp", record.SuggestedRetailPrice);
+                cmd.Parameters.AddWithValue("@rev", record.RejectionReason);
+                cmd.Parameters.AddWithValue("@at", record.InspectedAt);
+                cmd.ExecuteNonQuery();
+                record.DbId = (int)cmd.LastInsertedId;
+                record.InspectionId = $"QCI-{record.DbId:D3}";
+            }
+
+            const string updInv = @"
+                UPDATE inventory
+                SET prices = @srp, is_cancelled = @ic, cancellation_reason = @cr
+                WHERE inventory_id = @invId";
+            using (var cmd2 = new MySqlCommand(updInv, conn, tx))
+            {
+                cmd2.Parameters.AddWithValue("@srp", record.SuggestedRetailPrice);
+                cmd2.Parameters.AddWithValue("@ic", batch.IsCancelled ? 1 : 0);
+                cmd2.Parameters.AddWithValue("@cr", batch.CancellationReason);
+                cmd2.Parameters.AddWithValue("@invId", invId);
+                cmd2.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+        }
+
+        public static void InsertVendorOrder(VendorPreOrder order)
+        {
+            using var conn = OpenConnection();
+            const string sql = @"
+                INSERT INTO orders (vendor_id, requested_crop, requested_weight, unit_price, total_amount, payment_term, date_ordered, eta, order_status, payment_status)
+                VALUES (
+                    (SELECT vendor_id FROM vendor WHERE username = @vu LIMIT 1),
+                    @crop, @weight, @up, @tot, 'COD', @do, @eta, @os, 'COD - On Delivery'
+                )";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@vu", order.VendorUsername);
+            cmd.Parameters.AddWithValue("@crop", order.RequestedCrop);
+            cmd.Parameters.AddWithValue("@weight", order.RequestedWeight);
+            cmd.Parameters.AddWithValue("@up", order.UnitPrice);
+            cmd.Parameters.AddWithValue("@tot", order.TotalAmount);
+            cmd.Parameters.AddWithValue("@do", order.DateOrdered);
+            cmd.Parameters.AddWithValue("@eta", order.Eta);
+            cmd.Parameters.AddWithValue("@os", order.OrderStatus);
+            cmd.ExecuteNonQuery();
+
+            order.DbId = (int)cmd.LastInsertedId;
+            order.OrderID = $"ORD-{order.DbId}";
+        }
+
+        public static void InsertDispatchAndPayout(DispatchAllocationRecord allocation, FarmerPayoutLedger payout)
+        {
+            using var conn = OpenConnection();
+            using var tx = conn.BeginTransaction();
+
+            int invId = ParseNumericId(allocation.InventoryId, "INV-");
+            int ordId = ParseNumericId(allocation.OrderId, "ORD-");
+
+            // 1. Mark order as Allocated only if still Pending (prevents duplicate dispatch)
+            using (var cmdOrd = new MySqlCommand(
+                "UPDATE orders SET order_status = 'Allocated' WHERE order_id = @oid AND order_status = 'Pending'", conn, tx))
+            {
+                cmdOrd.Parameters.AddWithValue("@oid", ordId);
+                int affected = cmdOrd.ExecuteNonQuery();
+                if (affected == 0)
+                {
+                    throw new InvalidOperationException($"Order {allocation.OrderId} has already been allocated or is no longer pending.");
+                }
+            }
+
+            // 2. Deduct stock from inventory
+            using (var cmdStock = new MySqlCommand(
+                "UPDATE inventory SET weight = GREATEST(0, weight - (SELECT requested_weight FROM orders WHERE order_id = @oid)) WHERE inventory_id = @iid",
+                conn, tx))
+            {
+                cmdStock.Parameters.AddWithValue("@oid", ordId);
+                cmdStock.Parameters.AddWithValue("@iid", invId);
+                cmdStock.ExecuteNonQuery();
+            }
+
+            // 3. Insert order_details (Allocation)
+            const string insDet = @"
+                INSERT INTO order_details (inventory_id, order_id, admin_id, dispatched_at, ETA_delivery, order_status)
+                VALUES (
+                    @iid,
+                    @oid,
+                    (SELECT admin_id FROM admin WHERE username = @au LIMIT 1),
+                    @da,
+                    '09:00:00',
+                    'Allocated'
+                )";
+            int detailId;
+            using (var cmdDet = new MySqlCommand(insDet, conn, tx))
+            {
+                cmdDet.Parameters.AddWithValue("@iid", invId);
+                cmdDet.Parameters.AddWithValue("@oid", ordId);
+                cmdDet.Parameters.AddWithValue("@au", allocation.AdminUsername);
+                cmdDet.Parameters.AddWithValue("@da", allocation.DispatchedAt);
+                cmdDet.ExecuteNonQuery();
+                detailId = (int)cmdDet.LastInsertedId;
+                allocation.DbId = detailId;
+                allocation.AllocationId = $"ALC-{detailId:D3}";
+            }
+
+            // 4. Insert Farmer Payout into payment table
+            const string insPay = @"
+                INSERT INTO payment (detail_id, farmer_id, vendor_id, admin_id, payment_status, total_amount)
+                VALUES (
+                    @did,
+                    (SELECT farmer_id FROM inventory WHERE inventory_id = @iid LIMIT 1),
+                    (SELECT vendor_id FROM orders WHERE order_id = @oid LIMIT 1),
+                    (SELECT admin_id FROM admin WHERE username = @au LIMIT 1),
+                    'Pending',
+                    @amt
+                )";
+
+            using (var cmdPay = new MySqlCommand(insPay, conn, tx))
+            {
+                cmdPay.Parameters.AddWithValue("@did", detailId);
+                cmdPay.Parameters.AddWithValue("@iid", invId);
+                cmdPay.Parameters.AddWithValue("@oid", ordId);
+                cmdPay.Parameters.AddWithValue("@au", payout.PayerUsername);
+                cmdPay.Parameters.AddWithValue("@amt", payout.TotalAmount);
+                cmdPay.ExecuteNonQuery();
+                payout.DbId = (int)cmdPay.LastInsertedId;
+                payout.PayoutId = $"PAY-{payout.DbId}";
+                payout.AllocationId = allocation.AllocationId;
+            }
+
+            tx.Commit();
+        }
+
+        public static void ReleaseFarmerPayout(FarmerPayoutLedger payout)
+        {
+            using var conn = OpenConnection();
+            using var tx = conn.BeginTransaction();
+
+            int payId = ParseNumericId(payout.PayoutId, "PAY-");
+
+            using (var cmd1 = new MySqlCommand(
+                "UPDATE payment SET payment_status = 'Paid' WHERE payment_id = @pid", conn, tx))
+            {
+                cmd1.Parameters.AddWithValue("@pid", payId);
+                cmd1.ExecuteNonQuery();
+            }
+
+            using (var cmd2 = new MySqlCommand(
+                "UPDATE farmer SET credit_balance = credit_balance + @amt WHERE username = @fu", conn, tx))
+            {
+                cmd2.Parameters.AddWithValue("@amt", payout.TotalAmount);
+                cmd2.Parameters.AddWithValue("@fu", payout.FarmerUsername);
+                cmd2.ExecuteNonQuery();
+            }
+
+            payout.PaymentStatus = "Paid";
+            tx.Commit();
+        }
 
         // =====================================================================
         // QCI & SRP LOOKUP HELPERS
@@ -452,7 +1001,7 @@ namespace WinFormsApp1
         }
 
         // =====================================================================
-        // AUTHENTICATION HELPERS (Username + Password / BackupPassword)
+        // AUTHENTICATION HELPERS
         // =====================================================================
         public static IEnumerable<UserAccount> GetUsersByRole(UserRole role)
         {
@@ -468,18 +1017,250 @@ namespace WinFormsApp1
         public static bool IsUsernameTaken(string username)
         {
             string trimmed = username.Trim();
-            return Farmers.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
-                || Vendors.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
-                || Admins.Any(u => u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+            using var conn = OpenConnection();
+            const string sql = @"
+                SELECT COUNT(*) FROM (
+                    SELECT username FROM farmer WHERE username = @u
+                    UNION ALL
+                    SELECT username FROM vendor WHERE username = @u
+                    UNION ALL
+                    SELECT username FROM admin WHERE username = @u
+                ) t";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@u", trimmed);
+            return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        }
+
+        public static bool IsContactNoTaken(string contactNo, UserRole? excludeRole = null, int excludeDbId = 0)
+        {
+            string trimmed = contactNo.Trim();
+            using var conn = OpenConnection();
+            const string sql = @"
+                SELECT COUNT(*) FROM (
+                    SELECT contact_no FROM farmer WHERE contact_no = @c AND NOT (@role = 'Farmer' AND farmer_id = @id)
+                    UNION ALL
+                    SELECT contact_no FROM vendor WHERE contact_no = @c AND NOT (@role = 'Vendor' AND vendor_id = @id)
+                    UNION ALL
+                    SELECT contact_no FROM admin  WHERE contact_no = @c AND NOT (@role = 'Admin'  AND admin_id  = @id)
+                ) t";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@c", trimmed);
+            cmd.Parameters.AddWithValue("@role", excludeRole?.ToString() ?? string.Empty);
+            cmd.Parameters.AddWithValue("@id", excludeDbId);
+            return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+        }
+
+        public static bool IsEmailTaken(string email, UserRole? excludeRole = null, int excludeDbId = 0)
+        {
+            string trimmed = email.Trim();
+            using var conn = OpenConnection();
+            const string sql = @"
+                SELECT COUNT(*) FROM (
+                    SELECT email FROM farmer WHERE LOWER(email) = LOWER(@e) AND NOT (@role = 'Farmer' AND farmer_id = @id)
+                    UNION ALL
+                    SELECT email FROM vendor WHERE LOWER(email) = LOWER(@e) AND NOT (@role = 'Vendor' AND vendor_id = @id)
+                    UNION ALL
+                    SELECT email FROM admin  WHERE LOWER(email) = LOWER(@e) AND NOT (@role = 'Admin'  AND admin_id  = @id)
+                ) t";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@e", trimmed);
+            cmd.Parameters.AddWithValue("@role", excludeRole?.ToString() ?? string.Empty);
+            cmd.Parameters.AddWithValue("@id", excludeDbId);
+            return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
         }
 
         public static UserAccount? Authenticate(string username, string password, UserRole role)
+
         {
+
             string trimmed = username.Trim();
-            return GetUsersByRole(role).FirstOrDefault(u =>
-                u.Username.Equals(trimmed, StringComparison.OrdinalIgnoreCase) &&
-                (u.Password == password ||
-                 (!string.IsNullOrWhiteSpace(u.BackupPassword) && u.BackupPassword == password)));
+
+            UserAccount? candidate = FindUserRecordByUsernameAndRole(trimmed, role);
+
+            if (candidate == null) return null;
+
+
+
+            bool passwordMatches = candidate.Password == password ||
+
+            (!string.IsNullOrWhiteSpace(candidate.BackupPassword) && candidate.BackupPassword == password);
+
+
+
+            return passwordMatches ? candidate : null;
+
+        }
+
+
+
+        private static UserAccount? FindUserRecordByUsernameAndRole(string username, UserRole role)
+
+        {
+
+            using var conn = OpenConnection();
+
+
+
+            if (role == UserRole.Farmer)
+
+            {
+
+                using var cmd = new MySqlCommand(
+
+                "SELECT farmer_id, username, name, email, password, backup_password, contact_no, farm_name, location, years_farming, credit_balance, must_change_password, is_active, last_online FROM farmer WHERE LOWER(username) = LOWER(@u) LIMIT 1",
+
+                conn);
+
+                cmd.Parameters.AddWithValue("@u", username);
+
+                using var r = cmd.ExecuteReader();
+
+                if (!r.Read()) return null;
+
+
+
+                return new Farmer
+
+                {
+
+                    DbId = r.GetInt32("farmer_id"),
+
+                    Username = r.GetString("username"),
+
+                    Name = r.GetString("name"),
+
+                    Email = r.GetString("email"),
+
+                    Password = r.GetString("password"),
+
+                    BackupPassword = r.GetString("backup_password"),
+
+                    ContactNo = r.GetString("contact_no"),
+
+                    FarmName = r.GetString("farm_name"),
+
+                    Address = r.GetString("location"),
+
+                    YearsOfBeingAFarmer = r.GetInt32("years_farming"),
+
+                    CreditBalance = r.GetDecimal("credit_balance"),
+
+                    MustChangePassword = r.GetBoolean("must_change_password"),
+
+                    IsActiveMember = r.GetBoolean("is_active"),
+
+                    LastLoginDate = r.GetDateTime("last_online")
+
+                };
+
+            }
+
+
+
+            if (role == UserRole.Vendor)
+
+            {
+
+                using var cmd = new MySqlCommand(
+
+                "SELECT vendor_id, username, name, email, password, backup_password, contact_no, market_location, stall_name, must_change_password, is_active, last_online FROM vendor WHERE LOWER(username) = LOWER(@u) LIMIT 1",
+
+                conn);
+
+                cmd.Parameters.AddWithValue("@u", username);
+
+                using var r = cmd.ExecuteReader();
+
+                if (!r.Read()) return null;
+
+
+
+                string loc = r.GetString("market_location");
+
+                return new Vendor
+
+                {
+
+                    DbId = r.GetInt32("vendor_id"),
+
+                    Username = r.GetString("username"),
+
+                    Name = r.GetString("name"),
+
+                    Email = r.GetString("email"),
+
+                    Password = r.GetString("password"),
+
+                    BackupPassword = r.GetString("backup_password"),
+
+                    ContactNo = r.GetString("contact_no"),
+
+                    MarketLocation = loc,
+
+                    Address = loc,
+
+                    StallName = r.GetString("stall_name"),
+
+                    MustChangePassword = r.GetBoolean("must_change_password"),
+
+                    IsActiveMember = r.GetBoolean("is_active"),
+
+                    LastLoginDate = r.GetDateTime("last_online")
+
+                };
+
+            }
+
+
+
+            using (var cmd = new MySqlCommand(
+
+            "SELECT admin_id, username, name, email, password, backup_password, contact_no, address, department, must_change_password, is_active, last_online FROM admin WHERE LOWER(username) = LOWER(@u) LIMIT 1",
+
+            conn))
+
+            {
+
+                cmd.Parameters.AddWithValue("@u", username);
+
+                using var r = cmd.ExecuteReader();
+
+                if (!r.Read()) return null;
+
+
+
+                return new Admin
+
+                {
+
+                    DbId = r.GetInt32("admin_id"),
+
+                    Username = r.GetString("username"),
+
+                    Name = r.GetString("name"),
+
+                    Email = r.GetString("email"),
+
+                    Password = r.GetString("password"),
+
+                    BackupPassword = r.GetString("backup_password"),
+
+                    ContactNo = r.GetString("contact_no"),
+
+                    Address = r.GetString("address"),
+
+                    Department = r.GetString("department"),
+
+                    MustChangePassword = r.GetBoolean("must_change_password"),
+
+                    IsActiveMember = r.GetBoolean("is_active"),
+
+                    LastLoginDate = r.GetDateTime("last_online")
+
+                };
+
+            }
+
         }
 
         public static UserAccount? FindByUsernameAndRole(string username, UserRole role)
@@ -495,9 +1276,7 @@ namespace WinFormsApp1
             var random = new Random();
             char[] buffer = new char[8];
             for (int i = 0; i < buffer.Length; i++)
-            {
                 buffer[i] = chars[random.Next(chars.Length)];
-            }
             return $"Temp_{new string(buffer)}";
         }
 
@@ -507,28 +1286,19 @@ namespace WinFormsApp1
             var random = new Random();
             char[] buffer = new char[8];
             for (int i = 0; i < buffer.Length; i++)
-            {
                 buffer[i] = chars[random.Next(chars.Length)];
-            }
             return $"BK-{new string(buffer)}";
         }
 
         public static ProduceBatch CreateBatch(string farmerUsername, string farmerName, string category, string variety,
             decimal weightKg, DateTime? harvestDate = null)
         {
-            int maxInv = Inventory
-                .Select(b => int.TryParse(b.BatchID.Replace("INV-", ""), out int n) ? n : 100)
-                .DefaultIfEmpty(100)
-                .Max();
-
-            string newId = $"INV-{maxInv + 1}";
             DateTime hDate = harvestDate ?? DateTime.Now;
-
             return category switch
             {
-                "Root Crops" => new RootCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, true),
-                "Grains" => new GrainCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, 12.0m),
-                _ => new PerishableCrop(newId, farmerUsername, farmerName, variety, weightKg, hDate, 6)
+                "Root Crops" => new RootCrop(string.Empty, farmerUsername, farmerName, variety, weightKg, hDate, true),
+                "Grains" => new GrainCrop(string.Empty, farmerUsername, farmerName, variety, weightKg, hDate, 12.0m),
+                _ => new PerishableCrop(string.Empty, farmerUsername, farmerName, variety, weightKg, hDate, 6)
             };
         }
     }

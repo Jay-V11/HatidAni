@@ -8,7 +8,19 @@ namespace HatidAni
 {
     public partial class VendorProfileForm : Form
     {
-        public VendorProfileForm() { InitializeComponent(); }
+        public VendorProfileForm()
+        {
+            InitializeComponent();
+            this.FormClosed += VendorProfileForm_FormClosed;
+        }
+
+        private void VendorProfileForm_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
+            {
+                Application.Exit();
+            }
+        }
 
         private Vendor GetActiveVendor()
         {
@@ -40,18 +52,65 @@ namespace HatidAni
 
         private void buttonSave_Click(object sender, EventArgs e)
         {
-            Vendor vendor = GetActiveVendor();
+            Vendor? vendor = AppDatabase.CurrentUser as Vendor;
+            if (vendor == null) return;
 
-            if (string.IsNullOrWhiteSpace(txtVendorName.Text) ||
-                string.IsNullOrWhiteSpace(txtStallName.Text) ||
-                string.IsNullOrWhiteSpace(txtMarketLocation.Text))
+            string newName = txtVendorName.Text.Trim();
+            string newStallName = txtStallName.Text.Trim();
+            string newAddress = txtMarketLocation.Text.Trim();
+            string newContact = txtMobile.Text.Trim();
+            string newEmail = txtEmail.Text.Trim();
+
+            if (string.IsNullOrWhiteSpace(newName) ||
+                string.IsNullOrWhiteSpace(newStallName) ||
+                string.IsNullOrWhiteSpace(newAddress))
             {
-                MessageBox.Show("Vendor Name, Stall Name, and Market Location cannot be empty.", "Validation Error",
+                MessageBox.Show("Name, Stall Name, and Market Location cannot be empty.", "Validation Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(txtNewPassword.Text))
+            if (string.IsNullOrWhiteSpace(newName) || string.IsNullOrWhiteSpace(newAddress))
+            {
+                MessageBox.Show("Name and Address cannot be empty.", "Validation Error",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(newEmail) || !newEmail.Contains("@") || !newEmail.Contains("."))
+            {
+                MessageBox.Show("Please enter a valid email address.", "Invalid Email",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtEmail.Focus();
+                return;
+            }
+
+            if (AppDatabase.IsEmailTaken(newEmail, vendor.Role, vendor.DbId))
+            {
+                MessageBox.Show("This email address is already used by another account.", "Email Unavailable",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtEmail.Focus();
+                return;
+            }
+
+            if (!newContact.All(char.IsDigit) || newContact.Length < 10 || newContact.Length > 11)
+            {
+                MessageBox.Show("Contact number must contain numeric digits only (10 to 11 digits).", "Invalid Contact Number",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtMobile.Focus();
+                return;
+            }
+
+            if (AppDatabase.IsContactNoTaken(newContact, vendor.Role, vendor.DbId))
+            {
+                MessageBox.Show("This contact number is already used by another account.", "Contact Number Unavailable",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                txtMobile.Focus();
+                return;
+            }
+
+            bool changingPassword = !string.IsNullOrWhiteSpace(txtNewPassword.Text);
+            if (changingPassword)
             {
                 if (txtCurrentPassword.Text != vendor.Password)
                 {
@@ -68,28 +127,31 @@ namespace HatidAni
                     txtNewPassword.Focus();
                     return;
                 }
+            }
 
+            vendor.Name = newName;
+            vendor.StallName = newStallName;
+            vendor.MarketLocation = newAddress;
+            vendor.Address = newAddress;
+            vendor.ContactNo = newContact;
+            vendor.Email = newEmail;
+
+            if (changingPassword)
+            {
                 vendor.Password = txtNewPassword.Text;
             }
 
-            vendor.Name = txtVendorName.Text.Trim();
-            vendor.StallName = txtStallName.Text.Trim();
-            vendor.MarketLocation = txtMarketLocation.Text.Trim();
-            vendor.Address = vendor.MarketLocation;
-            vendor.ContactNo = txtMobile.Text.Trim();
-            vendor.Email = txtEmail.Text.Trim();
+            AppDatabase.SaveUserProfile(vendor);
 
-            foreach (var ord in AppDatabase.VendorOrders.Where(o => o.VendorUsername == vendor.Username))
-            {
-                ord.StallName = vendor.StallName;
-            }
-
-            lblVendorName.Text = $"{vendor.Name} (@{vendor.Username})";
             txtCurrentPassword.Clear();
             txtNewPassword.Clear();
 
-            MessageBox.Show("Vendor profile changes saved successfully!", "Success",
+            MessageBox.Show("Profile updated successfully.", "Success",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            ShopForm shop = new ShopForm();
+            shop.Show();
+            this.Close();
         }
 
         private void labelTitle_Click(object sender, EventArgs e) { }

@@ -104,10 +104,25 @@ namespace WinFormsApp1
                 boxes[1].Focus();
                 return;
             }
+            if (AppDatabase.IsEmailTaken(email))
+            {
+                MessageBox.Show("This email address is already registered to another account.", "Email Unavailable",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                boxes[1].Focus();
+                return;
+            }
 
             if (!contactNo.All(char.IsDigit) || contactNo.Length < 10 || contactNo.Length > 11)
             {
                 MessageBox.Show("Contact number must contain numeric digits only (10 to 11 digits).", "Invalid Contact Number",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                boxes[4].Focus();
+                return;
+            }
+
+            if (AppDatabase.IsContactNoTaken(contactNo))
+            {
+                MessageBox.Show("This contact number is already registered to another account.", "Contact Number Unavailable",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 boxes[4].Focus();
                 return;
@@ -145,7 +160,7 @@ namespace WinFormsApp1
                 IsActiveMember = true
             };
 
-            AppDatabase.Farmers.Add(newFarmer);
+            AppDatabase.RegisterFarmer(newFarmer);
 
             MessageBox.Show(
                 $"Farmer account created successfully!\n\n" +
