@@ -93,7 +93,7 @@
             pnlUserDropdown.BackColor = Color.White;
             pnlUserDropdown.BorderStyle = BorderStyle.FixedSingle;
             pnlUserDropdown.Controls.Add(lblUser);
-            pnlUserDropdown.Location = new System.Drawing.Point(1640, 17);
+            pnlUserDropdown.Location = new Point(1640, 17);
             pnlUserDropdown.Margin = new Padding(4, 3, 4, 3);
             pnlUserDropdown.Name = "pnlUserDropdown";
             pnlUserDropdown.Size = new Size(256, 57);
@@ -127,7 +127,7 @@
             button7.BackgroundImage = (Image)resources.GetObject("button7.BackgroundImage");
             button7.BackgroundImageLayout = ImageLayout.Stretch;
             button7.Font = new Font("Segoe UI", 18F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button7.Location = new System.Drawing.Point(1650, 33);
+            button7.Location = new Point(1650, 33);
             button7.Name = "button7";
             button7.Size = new Size(111, 38);
             button7.TabIndex = 11;
@@ -138,7 +138,7 @@
             // 
             button1.BackgroundImage = (Image)resources.GetObject("button1.BackgroundImage");
             button1.BackgroundImageLayout = ImageLayout.Stretch;
-            button1.Location = new System.Drawing.Point(1775, 33);
+            button1.Location = new Point(1775, 33);
             button1.Name = "button1";
             button1.Size = new Size(111, 38);
             button1.TabIndex = 4;
@@ -263,6 +263,7 @@
             cmbCropType.Name = "cmbCropType";
             cmbCropType.Size = new Size(601, 44);
             cmbCropType.TabIndex = 2;
+            cmbCropType.SelectedIndexChanged += cmbCropType_SelectedIndexChanged;
             // 
             // lblVariety
             // 
@@ -283,6 +284,7 @@
             txtVariety.Name = "txtVariety";
             txtVariety.Size = new Size(603, 44);
             txtVariety.TabIndex = 4;
+            txtVariety.TextChanged += txtVariety_TextChanged;
             // 
             // lblQuantity
             // 

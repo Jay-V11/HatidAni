@@ -47,6 +47,7 @@ namespace WinFormsApp1
                         cmbCropType.Items.Clear();
                         cmbCropType.Items.AddRange(new object[] { "Perishables", "Root Crops", "Grains" });
                         cmbCropType.SelectedIndex = 0;
+                        UpdateVarietyAutoComplete();
                     }
                 }
 
@@ -91,7 +92,7 @@ namespace WinFormsApp1
             }
         }
 
-       
+
         private void Form11FormClosed(object? sender, FormClosedEventArgs e)
         {
             if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
@@ -293,5 +294,65 @@ namespace WinFormsApp1
         private void txtHarvestDate_TextChanged(object sender, EventArgs e) { }
         private void lblPrice_Click(object sender, EventArgs e) { }
         private void pnlEntryCard_Paint(object sender, PaintEventArgs e) { }
+
+        private void txtVariety_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void cmbCropType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateVarietyAutoComplete();
+        }
+        private void UpdateVarietyAutoComplete()
+        {
+            if (txtVariety == null) return;
+
+            var suggestions = new AutoCompleteStringCollection();
+            string cropType = cmbCropType.SelectedItem?.ToString() ?? cmbCropType.Text.Trim();
+
+            switch (cropType)
+            {
+                case "Perishables":
+                    suggestions.AddRange(new string[]
+                    {
+                "Chinese Cabbage (Pechay)",
+                "Kamatis (Tomato)",
+                "Talong (Eggplant)",
+                "Sitaw (String Beans)",
+                "Ampalaya (Bitter Gourd)",
+                "Repolyo (Cabbage)",
+                "Okra",
+                "Sayote (Chayote)"
+                    });
+                    break;
+
+                case "Root Crops":
+                    suggestions.AddRange(new string[]
+                    {
+                "Karot (Carrot)",
+                "Patatas (Potato)",
+                "Sibuyas (Red Onion)",
+                "Bawang (Garlic)",
+                "Luya (Ginger)"
+                    });
+                    break;
+
+                case "Grains":
+                    suggestions.AddRange(new string[]
+                    {
+                "Palay (Well-Milled Rice)",
+                "Mais (Yellow Corn)",
+                "Mais (White Corn)",
+                "Monggo (Mung Beans)",
+                "Mani (Peanuts)"
+                    });
+                    break;
+            }
+
+            txtVariety.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            txtVariety.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            txtVariety.AutoCompleteCustomSource = suggestions;
+        }
     }
 }

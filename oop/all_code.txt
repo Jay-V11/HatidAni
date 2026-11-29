@@ -2016,6 +2016,7 @@ namespace WinFormsApp1
                         cmbCropType.Items.Clear();
                         cmbCropType.Items.AddRange(new object[] { "Perishables", "Root Crops", "Grains" });
                         cmbCropType.SelectedIndex = 0;
+                        UpdateVarietyAutoComplete();
                     }
                 }
 
@@ -2060,7 +2061,7 @@ namespace WinFormsApp1
             }
         }
 
-       
+
         private void Form11FormClosed(object? sender, FormClosedEventArgs e)
         {
             if (Application.OpenForms.Cast<Form>().All(f => !f.Visible))
@@ -2262,6 +2263,66 @@ namespace WinFormsApp1
         private void txtHarvestDate_TextChanged(object sender, EventArgs e) { }
         private void lblPrice_Click(object sender, EventArgs e) { }
         private void pnlEntryCard_Paint(object sender, PaintEventArgs e) { }
+
+        private void txtVariety_TextChanged(object sender, EventArgs e)
+        {
+
+        }
+
+        private void cmbCropType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            UpdateVarietyAutoComplete();
+        }
+        private void UpdateVarietyAutoComplete()
+        {
+            if (txtVariety == null) return;
+
+            var suggestions = new AutoCompleteStringCollection();
+            string cropType = cmbCropType.SelectedItem?.ToString() ?? cmbCropType.Text.Trim();
+
+            switch (cropType)
+            {
+                case "Perishables":
+                    suggestions.AddRange(new string[]
+                    {
+                "Chinese Cabbage (Pechay)",
+                "Kamatis (Tomato)",
+                "Talong (Eggplant)",
+                "Sitaw (String Beans)",
+                "Ampalaya (Bitter Gourd)",
+                "Repolyo (Cabbage)",
+                "Okra",
+                "Sayote (Chayote)"
+                    });
+                    break;
+
+                case "Root Crops":
+                    suggestions.AddRange(new string[]
+                    {
+                "Karot (Carrot)",
+                "Patatas (Potato)",
+                "Sibuyas (Red Onion)",
+                "Bawang (Garlic)",
+                "Luya (Ginger)"
+                    });
+                    break;
+
+                case "Grains":
+                    suggestions.AddRange(new string[]
+                    {
+                "Palay (Well-Milled Rice)",
+                "Mais (Yellow Corn)",
+                "Mais (White Corn)",
+                "Monggo (Mung Beans)",
+                "Mani (Peanuts)"
+                    });
+                    break;
+            }
+
+            txtVariety.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            txtVariety.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            txtVariety.AutoCompleteCustomSource = suggestions;
+        }
     }
 }
 n==================== FILE: Form11.Designer.cs ====================nnamespace WinFormsApp1
@@ -2359,7 +2420,7 @@ n==================== FILE: Form11.Designer.cs ====================nnamespace Wi
             pnlUserDropdown.BackColor = Color.White;
             pnlUserDropdown.BorderStyle = BorderStyle.FixedSingle;
             pnlUserDropdown.Controls.Add(lblUser);
-            pnlUserDropdown.Location = new System.Drawing.Point(1640, 17);
+            pnlUserDropdown.Location = new Point(1640, 17);
             pnlUserDropdown.Margin = new Padding(4, 3, 4, 3);
             pnlUserDropdown.Name = "pnlUserDropdown";
             pnlUserDropdown.Size = new Size(256, 57);
@@ -2393,7 +2454,7 @@ n==================== FILE: Form11.Designer.cs ====================nnamespace Wi
             button7.BackgroundImage = (Image)resources.GetObject("button7.BackgroundImage");
             button7.BackgroundImageLayout = ImageLayout.Stretch;
             button7.Font = new Font("Segoe UI", 18F, FontStyle.Regular, GraphicsUnit.Point, 0);
-            button7.Location = new System.Drawing.Point(1650, 33);
+            button7.Location = new Point(1650, 33);
             button7.Name = "button7";
             button7.Size = new Size(111, 38);
             button7.TabIndex = 11;
@@ -2404,7 +2465,7 @@ n==================== FILE: Form11.Designer.cs ====================nnamespace Wi
             // 
             button1.BackgroundImage = (Image)resources.GetObject("button1.BackgroundImage");
             button1.BackgroundImageLayout = ImageLayout.Stretch;
-            button1.Location = new System.Drawing.Point(1775, 33);
+            button1.Location = new Point(1775, 33);
             button1.Name = "button1";
             button1.Size = new Size(111, 38);
             button1.TabIndex = 4;
@@ -2529,6 +2590,7 @@ n==================== FILE: Form11.Designer.cs ====================nnamespace Wi
             cmbCropType.Name = "cmbCropType";
             cmbCropType.Size = new Size(601, 44);
             cmbCropType.TabIndex = 2;
+            cmbCropType.SelectedIndexChanged += cmbCropType_SelectedIndexChanged;
             // 
             // lblVariety
             // 
@@ -2549,6 +2611,7 @@ n==================== FILE: Form11.Designer.cs ====================nnamespace Wi
             txtVariety.Name = "txtVariety";
             txtVariety.Size = new Size(603, 44);
             txtVariety.TabIndex = 4;
+            txtVariety.TextChanged += txtVariety_TextChanged;
             // 
             // lblQuantity
             // 
