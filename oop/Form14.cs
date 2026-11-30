@@ -78,6 +78,16 @@ namespace HatidAni
             HideContactAndPaymentTermControls(this);
             ConfigureInteractiveCartGrid();
             PopulateOrderSummary();
+            lblHeaderSubtitle.Parent = pictureBox2;
+            lblHeaderSubtitle.BackColor = Color.Transparent;
+            lblHeaderSubtitle.Location = new Point(880, 28);
+            lblHeaderSubtitle.Parent = this;
+            lblHeaderSubtitle.Image = null;
+            lblHeaderSubtitle.AutoSize = true;
+            lblHeaderSubtitle.BackColor = Color.Transparent;
+            lblHeaderSubtitle.Text = "Order Summary";
+            int titleX = Math.Min(pictureBox2.Right + 20, pnlCard.Right - lblHeaderSubtitle.Width);
+            lblHeaderSubtitle.Location = new Point(titleX, 28);
             lblHeaderSubtitle.BringToFront();
         }
 

@@ -85,11 +85,9 @@
             lblHeaderSubtitle.AutoSize = true;
             lblHeaderSubtitle.Font = new Font("Segoe UI", 24F, FontStyle.Bold);
             lblHeaderSubtitle.ForeColor = Color.FromArgb(25, 35, 22);
-            lblHeaderSubtitle.Image = HatidAni.Properties.Resources.hatidani_bg;
-            lblHeaderSubtitle.ImageAlign = ContentAlignment.MiddleLeft;
             lblHeaderSubtitle.Location = new Point(596, 25);
-            lblHeaderSubtitle.Name = "lblHeaderSubtitle";
-            lblHeaderSubtitle.Size = new Size(706, 45);
+            lblHeaderSubtitle.Name = "Order Summary";
+            lblHeaderSubtitle.Size = new Size(880, 28);
             lblHeaderSubtitle.TabIndex = 2;
             lblHeaderSubtitle.Text = "Your Daily Harvest of Fresh Organic Summary";
             lblHeaderSubtitle.Click += lblHeaderSubtitle_Click;

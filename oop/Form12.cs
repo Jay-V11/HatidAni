@@ -73,7 +73,7 @@ namespace WinFormsApp1
             SyncGradeAndSrpFromInputs();
 
             button1.Click += Button1_Click;
-            button2.Click += (s, e) =>
+            
             {
                 if (comboBox1.Items.Count > 0) comboBox1.SelectedIndex = 0;
                 FilterApprovedBatchesForSelectedOrder();
@@ -265,7 +265,7 @@ namespace WinFormsApp1
             comboBox2.Size = new Size(540, 38);
 
             button1.Location = new Point(1395, 92);
-            button2.Location = new Point(1585, 92);
+           
 
             EnlargeCombosAndLabelsInContainer(tabPage1, labelFontSize: 12.5F, comboFontSize: 12F, comboHeight: 38);
             EnlargeCombosAndLabelsInContainer(tabPage2, labelFontSize: 12F, comboFontSize: 12F, comboHeight: 36);
@@ -380,7 +380,6 @@ namespace WinFormsApp1
             panel2.BorderStyle = BorderStyle.FixedSingle;
 
             StyleActionButton(button1, BrandMidGreen, Color.White);
-            StyleActionButton(button2, Color.FromArgb(230, 235, 230), BrandDarkGreen);
             StyleActionButton(button3, BrandMidGreen, Color.White);
             StyleActionButton(button4, Color.FromArgb(198, 40, 40), Color.White);
             StyleActionButton(button5, BrandMidGreen, Color.White);

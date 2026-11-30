@@ -112,9 +112,9 @@ namespace WinFormsApp1
                 return;
             }
 
-            if (!contactNo.All(char.IsDigit) || contactNo.Length < 10 || contactNo.Length > 11)
+            if (!contactNo.All(char.IsDigit) || contactNo.Length != 11)
             {
-                MessageBox.Show("Contact number must contain numeric digits only (10 to 11 digits).", "Invalid Contact Number",
+                MessageBox.Show("Contact number must contain numeric digits only (exactly 11 digits).", "Invalid Contact Number",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 boxes[4].Focus();
                 return;

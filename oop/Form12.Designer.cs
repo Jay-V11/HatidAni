@@ -17,7 +17,7 @@
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.ComboBox comboBox2;
         private System.Windows.Forms.Button button1;
-        private System.Windows.Forms.Button button2;
+
         private System.Windows.Forms.DataGridView dataGridView1;
 
         // Admin Quality Inspection (tabPage2)
@@ -64,7 +64,6 @@
             tabPage1 = new TabPage();
             dataGridView1 = new DataGridView();
             groupBox1 = new GroupBox();
-            button2 = new Button();
             button1 = new Button();
             comboBox2 = new ComboBox();
             label4 = new Label();
@@ -186,7 +185,6 @@
             // 
             groupBox1.BackgroundImage = (Image)resources.GetObject("groupBox1.BackgroundImage");
             groupBox1.BackgroundImageLayout = ImageLayout.Stretch;
-            groupBox1.Controls.Add(button2);
             groupBox1.Controls.Add(button1);
             groupBox1.Controls.Add(comboBox2);
             groupBox1.Controls.Add(label4);
@@ -203,23 +201,13 @@
             groupBox1.TabStop = false;
             groupBox1.Text = "Create Dispatch Allocation";
             // 
-            // button2
-            // 
-            button2.FlatStyle = FlatStyle.Flat;
-            button2.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            button2.Location = new Point(1290, 92);
-            button2.Name = "button2";
-            button2.Size = new Size(125, 40);
-            button2.TabIndex = 0;
-            button2.Text = "Clear";
-            // 
             // button1
             // 
             button1.BackColor = Color.FromArgb(46, 125, 50);
             button1.FlatStyle = FlatStyle.Flat;
             button1.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             button1.ForeColor = Color.White;
-            button1.Location = new Point(1110, 92);
+            button1.Location = new Point(1250, 93);
             button1.Name = "button1";
             button1.Size = new Size(165, 40);
             button1.TabIndex = 1;
@@ -233,7 +221,7 @@
             comboBox2.Font = new Font("Segoe UI", 13F);
             comboBox2.Location = new Point(1025, 38);
             comboBox2.Name = "comboBox2";
-            comboBox2.Size = new Size(390, 37);
+            comboBox2.Size = new Size(390, 31);
             comboBox2.TabIndex = 4;
             // 
             // label4
@@ -242,7 +230,7 @@
             label4.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label4.Location = new Point(875, 42);
             label4.Name = "label4";
-            label4.Size = new Size(144, 24);
+            label4.Size = new Size(155, 25);
             label4.TabIndex = 5;
             label4.Text = "Approved Batch:";
             // 
@@ -252,7 +240,7 @@
             comboBox1.Font = new Font("Segoe UI", 13F);
             comboBox1.Location = new Point(465, 38);
             comboBox1.Name = "comboBox1";
-            comboBox1.Size = new Size(390, 37);
+            comboBox1.Size = new Size(390, 31);
             comboBox1.TabIndex = 6;
             // 
             // label3
@@ -261,7 +249,7 @@
             label3.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label3.Location = new Point(310, 42);
             label3.Name = "label3";
-            label3.Size = new Size(149, 24);
+            label3.Size = new Size(158, 25);
             label3.TabIndex = 7;
             label3.Text = "Vendor Preorder:";
             // 
@@ -280,7 +268,7 @@
             label2.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label2.Location = new Point(20, 42);
             label2.Name = "label2";
-            label2.Size = new Size(128, 24);
+            label2.Size = new Size(128, 25);
             label2.TabIndex = 9;
             label2.Text = "Allocation ID:";
             // 
@@ -359,7 +347,7 @@
             comboBox4.Items.AddRange(new object[] { "Grade A", "Grade B", "Grade C", "Rejected" });
             comboBox4.Location = new Point(1365, 38);
             comboBox4.Name = "comboBox4";
-            comboBox4.Size = new Size(200, 37);
+            comboBox4.Size = new Size(200, 31);
             comboBox4.TabIndex = 2;
             // 
             // label9
@@ -368,7 +356,7 @@
             label9.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label9.Location = new Point(1210, 42);
             label9.Name = "label9";
-            label9.Size = new Size(148, 24);
+            label9.Size = new Size(150, 25);
             label9.TabIndex = 3;
             label9.Text = "Assigned Grade:";
             // 
@@ -388,7 +376,7 @@
             label8.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label8.Location = new Point(905, 42);
             label8.Name = "label8";
-            label8.Size = new Size(182, 24);
+            label8.Size = new Size(186, 25);
             label8.TabIndex = 5;
             label8.Text = "Visual Score (1-100):";
             // 
@@ -398,7 +386,7 @@
             comboBox3.Font = new Font("Segoe UI", 13F);
             comboBox3.Location = new Point(485, 38);
             comboBox3.Name = "comboBox3";
-            comboBox3.Size = new Size(400, 37);
+            comboBox3.Size = new Size(400, 31);
             comboBox3.TabIndex = 6;
             // 
             // label7
@@ -407,7 +395,7 @@
             label7.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label7.Location = new Point(315, 42);
             label7.Name = "label7";
-            label7.Size = new Size(163, 24);
+            label7.Size = new Size(175, 25);
             label7.TabIndex = 7;
             label7.Text = "Pending Inventory:";
             // 
@@ -426,7 +414,7 @@
             label6.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
             label6.Location = new Point(20, 42);
             label6.Name = "label6";
-            label6.Size = new Size(132, 24);
+            label6.Size = new Size(130, 25);
             label6.TabIndex = 9;
             label6.Text = "Inspection ID:";
             // 
